@@ -92,7 +92,10 @@ namespace VpnPanel
 
         // Is traffic really crossing the tunnel? true/false, or null when there is no way to tell
         // (no probe inside the tunnel, or the internet itself is down, which a reconnect would not fix).
-        static bool? TestTunnelAlive(AppMode mode, NetDiag.TunnelUdpSession session)
+        // needDirectProof: in Todos / Exceto a failed probe only counts as "tunnel down" when the same question,
+        // asked straight through the physical adapter, gets an answer. Without that proof the outage may be the
+        // internet itself, and restarting the tunnel for it would only make things worse.
+        static bool? TestTunnelAlive(AppMode mode, NetDiag.TunnelUdpSession session, bool needDirectProof)
         {
             if (mode == AppMode.Only)
             {
@@ -116,6 +119,12 @@ namespace VpnPanel
             NetDiag.ProbeResult tcp = NetDiag.ProbeTcp("1.1.1.1", 443, 1500, CancellationToken.None);
             if (tcp != null && tcp.Ok) return true;
             if (!NetDiag.HasPhysicalUplink()) return null;
+            if (needDirectProof)
+            {
+                NetDiag.ProbeResult direct = NetDiag.ProbeUdpDnsDirect("1.1.1.1", 53, 1500, CancellationToken.None);
+                if (direct == null || !direct.Ok) direct = NetDiag.ProbeUdpDnsDirect("8.8.8.8", 53, 1500, CancellationToken.None);
+                if (direct == null || !direct.Ok) return null;
+            }
             return false;
         }
 
@@ -129,6 +138,8 @@ namespace VpnPanel
             int gen = livenessGen;
             string cfgName = runningConfig ?? (active != null ? active.Name : null);
             AppMode mode = cfgName != null ? ConfigInfo.Read(cfgName).Mode : AppMode.All;
+            bool wintun = Tunnel.ActiveEngine == TunnelEngine.Wintun;
+            if (wintun) mode = AppMode.All; // Wintun only ever runs the whole-PC mode
             bool useHelper = mode == AppMode.Only && Tunnel.ProbeAppInjected;
             NetDiag.TunnelUdpSession session = useHelper ? livenessSession : null;
             ThreadPool.QueueUserWorkItem(_ =>
@@ -142,7 +153,10 @@ namespace VpnPanel
                         created = new NetDiag.TunnelUdpSession();
                         session = created;
                     }
-                    alive = TestTunnelAlive(mode, session);
+                    // A Wintun config that does not route the internet (AllowedIPs without 0.0.0.0/0) would answer
+                    // through the physical adapter and prove nothing about the tunnel
+                    if (!initial && wintun && !ConfFile.WintunRoutesInternet(cfgName)) alive = null;
+                    else alive = TestTunnelAlive(mode, session, !initial);
                 }
                 catch { alive = null; }
                 var ui = Application.Current != null ? Application.Current.Dispatcher : null;

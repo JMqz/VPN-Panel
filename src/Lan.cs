@@ -204,8 +204,12 @@ namespace VpnPanel
                     foreach (string node in net.Nodes) sb.Append(" -p ").Append(node);
                     sb.Append(" --hostname ").Append(CleanNick(nick));
                     sb.Append(" --dev-name \"").Append(AdapterName).Append('"');
-                    // random ports: direct connections from friends on the same LAN, IPv6 or UPnP still get in
+                    // random ports: direct connections from friends on the same LAN or over IPv6 still get in
                     sb.Append(" -l udp://0.0.0.0:0 tcp://0.0.0.0:0");
+                    // No port mapping on the router and no hole punching through symmetric NAT (a burst of hundreds
+                    // of UDP ports): both can overflow a home router's NAT table and drop the whole house's internet.
+                    // Friends behind symmetric NAT on both ends talk through the meeting node instead.
+                    sb.Append(" --disable-upnp true --disable-sym-hole-punching true");
                     sb.Append(" -r 127.0.0.1:").Append(port);
                     sb.Append(" --console-log-level warn");
 
@@ -224,7 +228,44 @@ namespace VpnPanel
                 catch (Exception ex) { return "Não deu para iniciar a rede: " + ex.Message; }
             }
             if (protect) Firewall.Protect(true);
+            PreferAdapterAsync();
             return null;
+        }
+
+        // Games announce "open to LAN" worlds by multicast / broadcast on whatever adapter Windows prefers, and
+        // listen on that same one. Radmin makes its adapter the preferred one (metric 1); this does the same, plus
+        // a host route for Minecraft's group (224.0.2.60), which wins even over another metric-1 adapter (Radmin
+        // installed side by side). Both live on the adapter only, so they vanish with it when the LAN stops.
+        const string MinecraftGroup = "224.0.2.60/32";
+
+        static void PreferAdapterAsync()
+        {
+            System.Threading.ThreadPool.QueueUserWorkItem(_ =>
+            {
+                try
+                {
+                    // the adapter shows up a few seconds after the engine starts
+                    for (int i = 0; i < 40; i++)
+                    {
+                        if (!Running) return;
+                        if (AdapterUp()) break;
+                        System.Threading.Thread.Sleep(1000);
+                        if (i == 39) return;
+                    }
+                    string netsh = Path.Combine(Environment.SystemDirectory, "netsh.exe");
+                    string o, e;
+                    ProcUtil.RunBounded(netsh, "interface ipv4 set interface interface=\"" + AdapterName + "\" metric=1 store=active", 8000, out o, out e);
+                    ProcUtil.RunBounded(netsh, "interface ipv4 add route prefix=" + MinecraftGroup + " interface=\"" + AdapterName + "\" metric=1 store=active", 8000, out o, out e);
+                }
+                catch { }
+            });
+        }
+
+        static bool AdapterUp()
+        {
+            foreach (NetworkInterface ni in NetworkInterface.GetAllNetworkInterfaces())
+                if (IsLanAdapter(ni) && ni.OperationalStatus == OperationalStatus.Up) return true;
+            return false;
         }
 
         // An engine left running by a previous instance of the panel (the panel can quit and leave the LAN on)
@@ -249,6 +290,7 @@ namespace VpnPanel
                             handle = h;
                             pid = p;
                             rpcPort = port;
+                            PreferAdapterAsync(); // an engine started by an older version of the panel
                             return true;
                         }
                         ProcUtil.Close(ref h);

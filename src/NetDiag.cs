@@ -607,6 +607,75 @@ namespace VpnPanel
 
         public static ProbeResult ProbeUdpDns(string serverIp, int port, int timeoutMs, CancellationToken ct)
         {
+            return ProbeUdpDns(serverIp, port, timeoutMs, ct, null, 0);
+        }
+
+        // The same question asked straight through the physical adapter, around a full tunnel ("Todos"):
+        // the socket is bound to that adapter's address and pinned to it with IP_UNICAST_IF, so the tunnel's
+        // routes do not apply. Null when there is no physical adapter with a gateway to ask through.
+        // A kill switch (or an engine that captures by process) makes it fail, which callers read as "cannot tell".
+        public static ProbeResult ProbeUdpDnsDirect(string serverIp, int port, int timeoutMs, CancellationToken ct)
+        {
+            IPAddress local;
+            int ifIndex;
+            if (!TryGetPhysicalIpv4(out local, out ifIndex)) return null;
+            return ProbeUdpDns(serverIp, port, timeoutMs, ct, local, ifIndex);
+        }
+
+        static bool TryGetPhysicalIpv4(out IPAddress local, out int ifIndex)
+        {
+            local = null;
+            ifIndex = 0;
+            uint bestMetric = uint.MaxValue;
+            try
+            {
+                foreach (NetworkInterface ni in NetworkInterface.GetAllNetworkInterfaces())
+                {
+                    try
+                    {
+                        if (ni.OperationalStatus != OperationalStatus.Up) continue;
+                        if (ni.NetworkInterfaceType == NetworkInterfaceType.Loopback || IsVirtualOrTunnelAdapter(ni)) continue;
+                        IPInterfaceProperties props = ni.GetIPProperties();
+                        IPv4InterfaceProperties v4 = props.GetIPv4Properties();
+                        if (v4 == null) continue;
+                        bool hasGw = false;
+                        foreach (GatewayIPAddressInformation gw in props.GatewayAddresses)
+                        {
+                            if (gw.Address != null && gw.Address.AddressFamily == AddressFamily.InterNetwork && !IPAddress.Any.Equals(gw.Address))
+                            {
+                                hasGw = true;
+                                break;
+                            }
+                        }
+                        if (!hasGw) continue;
+                        IPAddress addr = null;
+                        foreach (UnicastIPAddressInformation ua in props.UnicastAddresses)
+                        {
+                            if (ua.Address != null && ua.Address.AddressFamily == AddressFamily.InterNetwork)
+                            {
+                                addr = ua.Address;
+                                break;
+                            }
+                        }
+                        if (addr == null) continue;
+                        uint m;
+                        if (!TryGetIpv4InterfaceMetric(v4.Index, out m)) m = 999;
+                        if (local == null || m < bestMetric)
+                        {
+                            bestMetric = m;
+                            local = addr;
+                            ifIndex = v4.Index;
+                        }
+                    }
+                    catch { }
+                }
+            }
+            catch { }
+            return local != null;
+        }
+
+        static ProbeResult ProbeUdpDns(string serverIp, int port, int timeoutMs, CancellationToken ct, IPAddress bindLocal, int bindIfIndex)
+        {
             string host = string.IsNullOrEmpty(serverIp) ? "1.1.1.1" : serverIp.Trim();
             int targetPort = port > 0 ? port : 53;
             string targetLabel = host + ":" + targetPort;
@@ -638,6 +707,13 @@ namespace VpnPanel
                 sock = new Socket(ip.AddressFamily, SocketType.Dgram, ProtocolType.Udp);
                 sock.SendTimeout = timeout;
                 sock.ReceiveTimeout = timeout;
+                if (bindLocal != null && ip.AddressFamily == AddressFamily.InterNetwork)
+                {
+                    sock.Bind(new IPEndPoint(bindLocal, 0));
+                    // IP_UNICAST_IF (31): the interface index goes in network byte order
+                    if (bindIfIndex > 0)
+                        sock.SetSocketOption(SocketOptionLevel.IP, (SocketOptionName)31, IPAddress.HostToNetworkOrder(bindIfIndex));
+                }
                 using (ct.Register(() => { try { if (sock != null) sock.Close(); } catch { } }))
                 {
                     sock.Connect(new IPEndPoint(ip, targetPort));

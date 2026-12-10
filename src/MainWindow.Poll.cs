@@ -247,9 +247,10 @@ namespace VpnPanel
                     }
                 }
                 bool pastResumeGrace = resumeGraceUntilTick == 0 || NowTicks() >= resumeGraceUntilTick;
-                // Established split tunnel ("Só estes"): check that traffic still crosses it
+                // Established tunnel: check that traffic still crosses it. "Só estes" asks through the helper;
+                // Todos / Exceto ask from the panel itself, which is inside the tunnel there.
                 if (handshakeOk && pastResumeGrace && !livenessRunning && !userStopped && !reconnectPending &&
-                    Tunnel.ActiveEngine == TunnelEngine.WireSock && Tunnel.ProbeAppInjected &&
+                    (Tunnel.ActiveEngine == TunnelEngine.Wintun || Tunnel.ProbeAppInjected || EffectiveAppMode() != AppMode.Only) &&
                     (lastLivenessTick == 0 || ElapsedSeconds(lastLivenessTick) >= (livenessFails > 0 ? LivenessRetrySec : LivenessEverySec)))
                 {
                     RunLivenessProbe(false);
