@@ -974,6 +974,36 @@ namespace VpnPanel
             }
         }
 
+        // The verdict of the Tests tab for a "Só estes" tunnel. One lost packet must not read as a dead tunnel
+        // (free servers lose a few percent), so it asks up to three times, on two resolvers, through one helper.
+        // Ok = at least one answer; Detail says how many attempts went unanswered.
+        public static ProbeResult ProbeTunnelUdpRobust(CancellationToken ct)
+        {
+            string[] hosts = { "1.1.1.1", "8.8.8.8", "1.1.1.1" };
+            ProbeResult last = null;
+            int failed = 0;
+            using (var session = new TunnelUdpSession())
+            {
+                if (!session.IsReady)
+                    return new ProbeResult { Ok = false, LatencyMs = -1, Target = "1.1.1.1:53", Detail = "Sonda indisponível" };
+                for (int i = 0; i < hosts.Length; i++)
+                {
+                    if (ct.IsCancellationRequested)
+                        return new ProbeResult { Ok = false, LatencyMs = -1, Target = hosts[i] + ":53", Detail = "Cancelado" };
+                    // a failed query kills the helper (its own timeout guard), so a fresh one is needed to go on
+                    last = session.IsReady ? session.Query(hosts[i], 53, 1500, ct) : ProbeTunnelUdpViaHelper(hosts[i], 53, 1500, ct);
+                    if (last != null && last.Ok)
+                    {
+                        if (failed > 0) last.Detail = "respondeu na tentativa " + (failed + 1);
+                        return last;
+                    }
+                    failed++;
+                }
+            }
+            string why = last != null && !string.IsNullOrEmpty(last.Detail) ? last.Detail : "Falha UDP";
+            return new ProbeResult { Ok = false, LatencyMs = -1, Target = "1.1.1.1:53", Detail = failed + " tentativas, " + why };
+        }
+
         public sealed class TunnelUdpSession : IDisposable
         {
             Process proc;

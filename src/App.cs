@@ -34,8 +34,8 @@ using System.Windows.Shell;
 [assembly: AssemblyTrademark("VPN Panel")]
 [assembly: ComVisible(false)]
 [assembly: Guid("b7c93e48-8120-4a87-8d2b-65c71d798a21")]
-[assembly: AssemblyVersion("3.4.1.0")]
-[assembly: AssemblyFileVersion("3.4.1.0")]
+[assembly: AssemblyVersion("3.4.2.0")]
+[assembly: AssemblyFileVersion("3.4.2.0")]
 
 namespace VpnPanel
 {
@@ -44,7 +44,7 @@ namespace VpnPanel
         // Same mutex as the old vpn-panel.ps1, so they never run together
         const string MutexName = @"Global\VpnPanelWireSock";
         public const string ShowEventName = @"Global\VpnPanelWireSockShow";
-        public const string Version = "3.4.1";
+        public const string Version = "3.4.2";
 
         static int RunProbeCli(string[] args)
         {
@@ -70,7 +70,14 @@ namespace VpnPanel
                 string line;
                 while ((line = Console.ReadLine()) != null)
                 {
+                    // A parent whose console is UTF-8 opens the pipe with a byte order mark. Read here in another
+                    // code page it becomes stray characters that turn the first "1.1.1.1" into a host name that
+                    // does not resolve, so everything before the first ASCII letter or digit is dropped.
                     string trimmed = line.Trim();
+                    int start = 0;
+                    while (start < trimmed.Length &&
+                           !(trimmed[start] < 128 && char.IsLetterOrDigit(trimmed[start])) && trimmed[start] != '[') start++;
+                    trimmed = trimmed.Substring(start);
                     if (trimmed.Length == 0) continue;
                     if (trimmed.Equals("QUIT", StringComparison.OrdinalIgnoreCase)) break;
                     string[] parts = trimmed.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);

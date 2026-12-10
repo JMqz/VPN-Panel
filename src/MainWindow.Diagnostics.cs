@@ -411,7 +411,7 @@ namespace VpnPanel
                     NetDiag.ProbeResult gwRes = gwIp != null ? ProbeIcmpSingle(gwIp, 1200, ct) : null;
                     NetDiag.ProbeResult epRes = cfgSnap != null ? NetDiag.ProbeEndpoint(cfgSnap, 2000, ct) : null;
                     NetDiag.ProbeResult tunOnlyRes = (tunnelRunning && effMode == AppMode.Only && Tunnel.ProbeAppInjected)
-                        ? NetDiag.ProbeTunnelUdpViaHelper("1.1.1.1", 53, 1500, ct)
+                        ? NetDiag.ProbeTunnelUdpRobust(ct)
                         : null;
                     NetDiag.MtuResult mtuRes;
                     try
@@ -522,7 +522,11 @@ namespace VpnPanel
                         else if (tunnelRunning && hsOk)
                         {
                             string tunTag = tunOnlyRes == null ? ""
-                                          : (tunOnlyRes.Ok ? " · túnel Só estes UDP " + tunOnlyRes.LatencyMs + " ms" : " · túnel Só estes UDP falhou (" + tunOnlyRes.Detail + ")");
+                                          : (tunOnlyRes.Ok
+                                              ? " · túnel Só estes UDP " + tunOnlyRes.LatencyMs + " ms" +
+                                                (tunOnlyRes.Detail != null && tunOnlyRes.Detail.StartsWith("respondeu na tentativa", StringComparison.Ordinal)
+                                                    ? " (" + tunOnlyRes.Detail + ": há perda de pacotes)" : "")
+                                              : " · túnel Só estes UDP falhou (" + tunOnlyRes.Detail + ")");
                             if (tunOnlyRes != null && !tunOnlyRes.Ok)
                             {
                                 SetDiagDot(chkItem3Dot, "Danger");
@@ -779,7 +783,9 @@ namespace VpnPanel
                         {
                             vColor = "Danger";
                             vTitle = "Túnel Só estes sem resposta";
-                            vSub = "Sua internet física está OK, mas o tráfego UDP dentro do túnel Só estes falhou (" + tunOnlyRes.Detail + "). Reconecte ou troque de servidor.";
+                            vSub = "Sua internet física está OK, mas o tráfego UDP dentro do túnel Só estes falhou (" + tunOnlyRes.Detail + "). " +
+                                   "Troque de servidor. Se continuar: veja se este mesmo arquivo de servidor está ligado em outro aparelho " +
+                                   "(celular, outro PC, app do Proton) e se o antivírus bloqueia o VpnPanelProbe.";
                         }
                         else if (!dnsRes.Ok)
                         {
