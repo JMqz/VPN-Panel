@@ -28,6 +28,7 @@ $refs = 'System.Windows.Forms.dll', 'System.Drawing.dll', 'System.Management.dll
         'Microsoft.VisualBasic.dll', 'System.IO.Compression.dll', 'System.IO.Compression.FileSystem.dll', 'Microsoft.CSharp.dll', 'System.ServiceProcess.dll', 'WPF\PresentationFramework.dll', 'WPF\PresentationCore.dll', 'WPF\WindowsBase.dll' |
     ForEach-Object { "/r:$fw\$_" }
 $resources = 'Theme.xaml', 'MainWindow.xaml', 'vpn.ico' | ForEach-Object { "/resource:$(Join-Path $src $_),VpnPanel.$_" }
+$resources += 'flags.png', 'flags.txt' | ForEach-Object { "/resource:$(Join-Path $src $_),VpnPanel.$_" }
 $resources += Get-ChildItem (Join-Path $src 'fonts') -Filter *.ttf | ForEach-Object { "/resource:$($_.FullName),VpnPanel.fonts.$($_.Name)" }
 $sources = Get-ChildItem $src -Filter *.cs | ForEach-Object { $_.FullName }
 

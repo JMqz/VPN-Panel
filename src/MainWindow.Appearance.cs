@@ -147,13 +147,51 @@ namespace VpnPanel
             }
         }
 
-        static string CountryFlag(string code)
+        // Country flags: one embedded sheet (flags.png, 16 per row, 40 x 30 cells) and the code order in flags.txt.
+        // Windows has no flag emoji, so the flag is an image; unknown code = null (the caller shows the letters).
+        static BitmapSource flagSheet;
+        static Dictionary<string, int> flagIndex;
+        static readonly Dictionary<string, ImageSource> flagCache = new Dictionary<string, ImageSource>(StringComparer.OrdinalIgnoreCase);
+
+        static ImageSource FlagImage(string code)
         {
             if (string.IsNullOrEmpty(code) || code.Length != 2) return null;
-            int c1 = char.ToUpperInvariant(code[0]);
-            int c2 = char.ToUpperInvariant(code[1]);
-            if (c1 < 'A' || c1 > 'Z' || c2 < 'A' || c2 > 'Z') return null;
-            return char.ConvertFromUtf32(0x1F1E6 + (c1 - 'A')) + char.ConvertFromUtf32(0x1F1E6 + (c2 - 'A'));
+            ImageSource cached;
+            if (flagCache.TryGetValue(code, out cached)) return cached;
+            ImageSource img = null;
+            try
+            {
+                if (flagIndex == null)
+                {
+                    var index = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+                    string[] codes = Res.Text("flags.txt").Trim().Split(',');
+                    for (int i = 0; i < codes.Length; i++) index[codes[i].Trim()] = i;
+                    using (Stream s = Res.Open("flags.png"))
+                    {
+                        var sheet = new PngBitmapDecoder(s, BitmapCreateOptions.PreservePixelFormat, BitmapCacheOption.OnLoad).Frames[0];
+                        sheet.Freeze();
+                        flagSheet = sheet;
+                    }
+                    flagIndex = index;
+                }
+                int at;
+                if (flagSheet != null && flagIndex.TryGetValue(code, out at))
+                {
+                    var crop = new CroppedBitmap(flagSheet, new Int32Rect((at % 16) * 40, (at / 16) * 30, 40, 30));
+                    crop.Freeze();
+                    img = crop;
+                }
+            }
+            catch { if (flagIndex == null) flagIndex = new Dictionary<string, int>(); }
+            flagCache[code] = img;
+            return img;
+        }
+
+        static Image FlagElement(ImageSource flag)
+        {
+            var img = new Image { Source = flag, Width = 28, Height = 21, Stretch = Stretch.Uniform, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+            RenderOptions.SetBitmapScalingMode(img, BitmapScalingMode.HighQuality);
+            return img;
         }
 
         class ColorThemePreset
@@ -251,13 +289,16 @@ namespace VpnPanel
             double lum = 0.2126 * preset.Primary.R + 0.7152 * preset.Primary.G + 0.0722 * preset.Primary.B;
             var onBrush = new SolidColorBrush(lum > 135 ? Color.FromRgb(8, 20, 14) : Colors.White); onBrush.Freeze();
             Application.Current.Resources["OnAccent"] = onBrush;
-            // "Secure" (connected / protected) stays green whatever the brand colour is
+            // "Secure" (connected / protected) follows the colour the person picked in Opções
+            Application.Current.Resources["Secure"] = primaryBrush;
+            Application.Current.Resources["SecureText"] = textBrush;
+            Application.Current.Resources["SecureSoft"] = softBrush;
 
             if (glow != null)
             {
                 var glowBrush = new RadialGradientBrush();
-                glowBrush.GradientStops.Add(new GradientStop(Color.FromArgb(0x35, 68, 173, 77), 0.0));
-                glowBrush.GradientStops.Add(new GradientStop(Color.FromArgb(0x12, 68, 173, 77), 0.6));
+                glowBrush.GradientStops.Add(new GradientStop(Color.FromArgb(0x35, preset.Primary.R, preset.Primary.G, preset.Primary.B), 0.0));
+                glowBrush.GradientStops.Add(new GradientStop(Color.FromArgb(0x12, preset.Primary.R, preset.Primary.G, preset.Primary.B), 0.6));
                 glowBrush.GradientStops.Add(new GradientStop(Color.FromArgb(0x00, 18, 19, 21), 1.0));
                 glowBrush.Freeze();
                 glow.Fill = glowBrush;

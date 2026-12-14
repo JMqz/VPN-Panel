@@ -52,9 +52,11 @@ namespace VpnPanel
             else serversDirty = true;
 
             string code = active != null ? active.CountryCode : null;
-            string flag = CountryFlag(code);
-            txtFlag.Text = flag ?? (code ?? "");
-            txtFlagGlobe.Visibility = (code != null || flag != null) ? Visibility.Collapsed : Visibility.Visible;
+            ImageSource flag = FlagImage(code);
+            imgFlag.Source = flag;
+            imgFlag.Visibility = flag != null ? Visibility.Visible : Visibility.Collapsed;
+            txtFlag.Text = flag != null ? "" : (code ?? "");
+            txtFlagGlobe.Visibility = code != null ? Visibility.Collapsed : Visibility.Visible;
             txtSrvName.Text = active != null ? active.Name : "—";
             txtSrvDetail.Text = active == null ? "" : ServerDetail(active);
             txtSrvDetail.ToolTip = active == null ? null : active.Detail;
@@ -174,10 +176,10 @@ namespace VpnPanel
             g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
 
             string code = c.CountryCode;
-            string flag = CountryFlag(code);
+            ImageSource flag = FlagImage(code);
             var badge = new Border { Width = 40, Height = 40, CornerRadius = new CornerRadius(10), Background = isActive ? B("AccentSoft") : B("Surface2"), VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 0, 12, 0) };
             badge.Child = flag != null
-                ? (UIElement)new TextBlock { Text = flag, FontSize = 17, FontFamily = new FontFamily("Segoe UI Emoji, Segoe UI"), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center }
+                ? (UIElement)FlagElement(flag)
                 : (code != null
                     ? (UIElement)new TextBlock { Text = code, FontWeight = FontWeights.Bold, Foreground = isActive ? B("Accent") : B("Text"), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center }
                     : (UIElement)new TextBlock { Text = "\uE774", FontFamily = (FontFamily)Application.Current.FindResource("Icons"), FontSize = 16, Foreground = isActive ? B("Accent") : B("Muted"), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center });

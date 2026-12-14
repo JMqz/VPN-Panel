@@ -16,7 +16,7 @@
   <Color x:Key="WarnTint">#14FFD524</Color>
 
   <!-- Palette: neutral charcoal. Accent = brand colour (main action, selection, focus; the user can change it in Opções).
-       Secure = connected / protected, always green. Warn = connecting and notices. Danger = errors and destructive actions only. -->
+       Secure = connected / protected, same colour as Accent (kept as its own key for meaning). Warn = connecting and notices. Danger = errors and destructive actions only. -->
   <SolidColorBrush x:Key="Bg" Color="#121315"/>
   <SolidColorBrush x:Key="NavBg" Color="#0C0D0E"/>
   <SolidColorBrush x:Key="Surface" Color="#1C1E21"/>
@@ -30,9 +30,9 @@
   <SolidColorBrush x:Key="AccentSoft" Color="#243DDC97"/>
   <SolidColorBrush x:Key="OnAccent" Color="#08140E"/>
   <SolidColorBrush x:Key="ActiveCard" Color="#202327"/>
-  <SolidColorBrush x:Key="Secure" Color="#44AD4D"/>
-  <SolidColorBrush x:Key="SecureText" Color="#5BD068"/>
-  <SolidColorBrush x:Key="SecureSoft" Color="#2444AD4D"/>
+  <SolidColorBrush x:Key="Secure" Color="#3DDC97"/>
+  <SolidColorBrush x:Key="SecureText" Color="#6FE9B3"/>
+  <SolidColorBrush x:Key="SecureSoft" Color="#243DDC97"/>
   <SolidColorBrush x:Key="Danger" Color="#E34039"/>
   <SolidColorBrush x:Key="DangerSoft" Color="#26E34039"/>
   <SolidColorBrush x:Key="Warn" Color="#FFD524"/>

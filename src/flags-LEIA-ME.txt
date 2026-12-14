@@ -1,0 +1,3 @@
+flags.png: bandeiras dos países em uma folha só, 16 por linha, células de 40 x 30.
+flags.txt: os códigos ISO de duas letras, na ordem da folha.
+Origem: flagcdn.com (Flagpedia), tamanho w40, de uso livre. Para acrescentar um país, refaça a folha e a lista na mesma ordem.

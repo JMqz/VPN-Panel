@@ -49,6 +49,9 @@ namespace VpnPanel
         readonly Border errorBanner;
         readonly TextBlock txtErrTitle, txtErrDetail;
         readonly Button btnPower;
+        readonly StackPanel scopeIcons;
+        readonly Image imgFlag;
+        string lastScopeIconsKey = "";
         readonly Ellipse statusRing, statusSpinner;
         readonly RotateTransform spinnerRotate;
         readonly System.Windows.Shapes.Path shieldBg, ravenBody, ravenWing, ravenEye;
@@ -352,6 +355,8 @@ namespace VpnPanel
             E<Image>("SetupMedallion").Source = w.Icon;
             txtStatus = E<TextBlock>("TxtStatus");
             txtScope = E<TextBlock>("TxtScope");
+            scopeIcons = E<StackPanel>("ScopeIcons");
+            imgFlag = E<Image>("ImgFlag");
             homeAppsPanel = E<WrapPanel>("HomeAppsPanel");
             txtUptime = E<TextBlock>("TxtUptime");
             txtDown = E<TextBlock>("TxtDown");

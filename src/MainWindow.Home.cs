@@ -140,6 +140,7 @@ namespace VpnPanel
             txtScope.Cursor = on && active != null ? Cursors.Hand : Cursors.Arrow;
             txtScope.ToolTip = on && active != null ? "Clique para conferir quais programas abertos estão passando pela VPN" : null;
             txtScope.TextDecorations = on && active != null && active.Mode != AppMode.All ? TextDecorations.Underline : null;
+            SyncScopeIcons(on);
             txtUptime.Visibility = on ? Visibility.Visible : Visibility.Collapsed;
             trafficRow.Visibility = on ? Visibility.Visible : Visibility.Collapsed;
             if (on && WindowShowing) UpdateUptimeText();
@@ -303,10 +304,12 @@ namespace VpnPanel
                 homeAppsPanel.Visibility = Visibility.Collapsed;
                 homeAppsPanel.Children.Clear();
                 lastHomeAppsRunningKey = "";
+                SyncScopeIcons(on);
                 return;
             }
 
             txtScope.Visibility = Visibility.Collapsed;
+            SyncScopeIcons(false);
             if (!WindowShowing) return;
             string runKey = (int)mode + "|" + GetRunningAppsKey(apps);
             lastHomeAppsCheck = DateTime.UtcNow;
@@ -478,5 +481,33 @@ namespace VpnPanel
         }
 
         // ---------- servers ----------
+
+        // Icons of the apps named in the sentence under the status ("Só Discord passa pela VPN"), on the same line.
+        // Rebuilt only when the mode or the app list changes.
+        void SyncScopeIcons(bool on)
+        {
+            bool show = on && active != null && active.Mode != AppMode.All && active.Apps != null && active.Apps.Count > 0
+                        && txtScope.Visibility == Visibility.Visible;
+            string key = show ? (int)active.Mode + "|" + string.Join("|", active.Apps) : "";
+            if (key == lastScopeIconsKey) return;
+            lastScopeIconsKey = key;
+            scopeIcons.Children.Clear();
+            int n = 0;
+            if (show)
+            {
+                foreach (string app in active.Apps)
+                {
+                    if (n >= 3) break;
+                    ImageSource img = AppIcon(app, null);
+                    if (img == null) continue;
+                    var icon = new Image { Source = img, Width = 16, Height = 16, Margin = new Thickness(0, 0, 5, 0), VerticalAlignment = VerticalAlignment.Center };
+                    RenderOptions.SetBitmapScalingMode(icon, BitmapScalingMode.HighQuality);
+                    scopeIcons.Children.Add(icon);
+                    n++;
+                }
+                if (n == 0) lastScopeIconsKey = null; // icon not found yet: try again on the next state change
+            }
+            scopeIcons.Visibility = n > 0 ? Visibility.Visible : Visibility.Collapsed;
+        }
     }
 }
