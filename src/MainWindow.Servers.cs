@@ -184,18 +184,18 @@ namespace VpnPanel
             g.Children.Add(badge);
 
             var text = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 10, 0), ClipToBounds = true };
-            var titleRow = new StackPanel { Orientation = Orientation.Horizontal };
-            titleRow.Children.Add(new TextBlock { Text = c.Name, FontSize = 14, FontWeight = FontWeights.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis, MaxWidth = 100 });
+            Border statePill = null;
+            text.Children.Add(new TextBlock { Text = c.Name, FontSize = 14, FontWeight = FontWeights.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis });
             if (live || isActive)
             {
-                var pill = new Border { Background = live ? B("AccentSoft") : B("Hover"), CornerRadius = new CornerRadius(9), Padding = new Thickness(8, 1, 8, 2), Margin = new Thickness(8, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
-                pill.Child = new TextBlock { Text = live ? "Conectado" : "Selecionado", FontSize = 11, FontWeight = FontWeights.SemiBold, Foreground = live ? B("Accent") : B("Muted") };
-                titleRow.Children.Add(pill);
+                // the state gets its own line: beside the name it was cut off by the ping and the buttons
+                statePill = new Border { Background = live ? B("Secure") : B("Hover"), CornerRadius = new CornerRadius(9), Padding = new Thickness(8, 1, 8, 2), Margin = new Thickness(0, 6, 0, 0), HorizontalAlignment = HorizontalAlignment.Left };
+                statePill.Child = new TextBlock { Text = live ? "Conectado" : "Selecionado", FontSize = 11, FontWeight = live ? FontWeights.Bold : FontWeights.SemiBold, Foreground = live ? B("Bg") : B("Muted") };
             }
-            text.Children.Add(titleRow);
             text.Children.Add(new TextBlock { Text = ServerDetail(c), ToolTip = c.Detail, Style = Dialogs.S("Caption"), TextWrapping = TextWrapping.NoWrap, TextTrimming = TextTrimming.CharacterEllipsis, Margin = new Thickness(0, 3, 0, 0) });
             if (!settings.SharedApps && c.Readable && c.Mode != AppMode.All)
                 text.Children.Add(new TextBlock { Text = (c.Mode == AppMode.Only ? "Só " : "Exceto ") + JoinPt(c.Apps), Style = Dialogs.S("Caption"), TextWrapping = TextWrapping.NoWrap, TextTrimming = TextTrimming.CharacterEllipsis, Margin = new Thickness(0, 1, 0, 0) });
+            if (statePill != null) text.Children.Add(statePill);
             Grid.SetColumn(text, 1);
             g.Children.Add(text);
 
@@ -356,7 +356,7 @@ namespace VpnPanel
             bool same = active != null && active.Name.Equals(name, StringComparison.OrdinalIgnoreCase);
             if (!same && wasRunning == true && !userStopped &&
                 !ConfirmLiveInterruption("Trocar de servidor durante a chamada?",
-                    "Trocar de servidor reinicia o túnel e derruba a chamada ou a transmissão por alguns segundos.", "Trocar"))
+                    "Trocar de servidor reinicia a VPN e derruba a chamada ou a transmissão por alguns segundos.", "Trocar"))
                 return;
             if (!same)
             {

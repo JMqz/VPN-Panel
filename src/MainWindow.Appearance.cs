@@ -104,10 +104,8 @@ namespace VpnPanel
                 statusRing.Stroke = B("Line");
                 statusSpinner.Visibility = Visibility.Visible;
                 shieldBg.Stroke = B("Warn");
-                ravenBeak.Fill = B("Warn");
-                ravenHead.Fill = B("Warn");
                 ravenBody.Fill = B("Warn");
-                ravenTail.Fill = B("Warn");
+                ravenWing.Fill = B("Warn");
                 glow.Visibility = Visibility.Visible;
                 glow.Opacity = 0.5;
                 if (spinnerRotate != null && !powerSpinnerRunning)
@@ -127,10 +125,8 @@ namespace VpnPanel
                 statusSpinner.Visibility = Visibility.Collapsed;
                 statusRing.Stroke = B("Secure");
                 shieldBg.Stroke = B("Secure");
-                ravenBeak.Fill = B("SecureText");
-                ravenHead.Fill = B("SecureText");
                 ravenBody.Fill = B("SecureText");
-                ravenTail.Fill = B("SecureText");
+                ravenWing.Fill = B("SecureText");
                 glow.Visibility = Visibility.Visible;
                 glow.Opacity = 1.0;
             }
@@ -144,10 +140,8 @@ namespace VpnPanel
                 statusSpinner.Visibility = Visibility.Collapsed;
                 statusRing.Stroke = B("Line");
                 shieldBg.Stroke = B("Line");
-                ravenBeak.Fill = B("Muted");
-                ravenHead.Fill = B("Muted");
                 ravenBody.Fill = B("Muted");
-                ravenTail.Fill = B("Muted");
+                ravenWing.Fill = B("Muted");
                 glow.Visibility = Visibility.Collapsed;
                 glow.Opacity = 0;
             }
@@ -176,11 +170,12 @@ namespace VpnPanel
         {
             new ColorThemePreset {
                 Id = "green",
-                Name = "Verde Esmeralda",
-                Primary = System.Windows.Media.Color.FromRgb(68, 173, 77),
-                Text = System.Windows.Media.Color.FromRgb(91, 208, 104),
-                Soft = System.Windows.Media.Color.FromArgb(36, 68, 173, 77),
-                GdiPrimary = SD.Color.FromArgb(68, 173, 77)
+                // the default: the id stays "green" because every settings.json written before 3.5 holds it
+                Name = "Menta",
+                Primary = System.Windows.Media.Color.FromRgb(61, 220, 151),
+                Text = System.Windows.Media.Color.FromRgb(111, 233, 179),
+                Soft = System.Windows.Media.Color.FromArgb(36, 61, 220, 151),
+                GdiPrimary = SD.Color.FromArgb(61, 220, 151)
             },
             new ColorThemePreset {
                 Id = "cyan",
@@ -221,6 +216,14 @@ namespace VpnPanel
                 Text = System.Windows.Media.Color.FromRgb(244, 114, 182),
                 Soft = System.Windows.Media.Color.FromArgb(36, 236, 72, 153),
                 GdiPrimary = SD.Color.FromArgb(236, 72, 153)
+            },
+            new ColorThemePreset {
+                Id = "emerald",
+                Name = "Verde Esmeralda",
+                Primary = System.Windows.Media.Color.FromRgb(68, 173, 77),
+                Text = System.Windows.Media.Color.FromRgb(91, 208, 104),
+                Soft = System.Windows.Media.Color.FromArgb(36, 68, 173, 77),
+                GdiPrimary = SD.Color.FromArgb(68, 173, 77)
             }
         };
 
@@ -244,16 +247,18 @@ namespace VpnPanel
 
             Application.Current.Resources["Accent"] = primaryBrush;
             Application.Current.Resources["AccentSoft"] = softBrush;
-            Application.Current.Resources["Secure"] = primaryBrush;
-            Application.Current.Resources["SecureText"] = textBrush;
-            Application.Current.Resources["SecureSoft"] = softBrush;
+            // text over the brand colour: dark on the light colours, white on the dark ones
+            double lum = 0.2126 * preset.Primary.R + 0.7152 * preset.Primary.G + 0.0722 * preset.Primary.B;
+            var onBrush = new SolidColorBrush(lum > 135 ? Color.FromRgb(8, 20, 14) : Colors.White); onBrush.Freeze();
+            Application.Current.Resources["OnAccent"] = onBrush;
+            // "Secure" (connected / protected) stays green whatever the brand colour is
 
             if (glow != null)
             {
                 var glowBrush = new RadialGradientBrush();
-                glowBrush.GradientStops.Add(new GradientStop(Color.FromArgb(0x35, preset.Primary.R, preset.Primary.G, preset.Primary.B), 0.0));
-                glowBrush.GradientStops.Add(new GradientStop(Color.FromArgb(0x12, preset.Primary.R, preset.Primary.G, preset.Primary.B), 0.6));
-                glowBrush.GradientStops.Add(new GradientStop(Color.FromArgb(0x00, 16, 28, 44), 1.0));
+                glowBrush.GradientStops.Add(new GradientStop(Color.FromArgb(0x35, 68, 173, 77), 0.0));
+                glowBrush.GradientStops.Add(new GradientStop(Color.FromArgb(0x12, 68, 173, 77), 0.6));
+                glowBrush.GradientStops.Add(new GradientStop(Color.FromArgb(0x00, 18, 19, 21), 1.0));
                 glowBrush.Freeze();
                 glow.Fill = glowBrush;
             }
@@ -277,8 +282,8 @@ namespace VpnPanel
 
             bool isBusy = shown == Conn.Connecting || shown == Conn.Retrying || shown == Conn.NoResponse;
             ApplyPowerButtonVisuals(shown, isBusy);
-            if (shown == Conn.On) txtStatus.Foreground = textBrush;
-            if (txtDownIcon != null) txtDownIcon.Foreground = textBrush;
+            if (shown == Conn.On) txtStatus.Foreground = B("SecureText");
+            if (txtDownIcon != null) txtDownIcon.Foreground = B("SecureText");
             if (titleIcon != null)
             {
                 try
@@ -291,6 +296,14 @@ namespace VpnPanel
                         var frame48 = decoder.Frames.FirstOrDefault(f => f.PixelWidth == 48) ?? frame32;
                         titleIcon.Source = frame32;
                         w.Icon = frame48;
+                        // first-run screen: the symbol drawn at its real size instead of a stretched icon frame
+                        using (var big = RenderMedallionBitmap(144, true, false, preset.GdiPrimary))
+                        using (var png = new MemoryStream())
+                        {
+                            big.Save(png, SD.Imaging.ImageFormat.Png);
+                            png.Position = 0;
+                            E<Image>("SetupMedallion").Source = new PngBitmapDecoder(png, BitmapCreateOptions.PreservePixelFormat, BitmapCacheOption.OnLoad).Frames[0];
+                        }
                     }
                     ApplyTaskbarIcon(preset, icoBytes, saveSettings);
                 }
@@ -397,7 +410,7 @@ namespace VpnPanel
             {
                 string dir = System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "VPN Panel", "icons");
                 Directory.CreateDirectory(dir);
-                string path = System.IO.Path.Combine(dir, "accent-" + preset.Id.ToLowerInvariant() + "-v1.ico");
+                string path = System.IO.Path.Combine(dir, "accent-" + preset.Id.ToLowerInvariant() + "-v3.ico");
                 if (File.Exists(path) && new FileInfo(path).Length == icoBytes.Length) return path;
                 string tmp = path + ".tmp";
                 File.WriteAllBytes(tmp, icoBytes);
@@ -484,90 +497,13 @@ namespace VpnPanel
 
         static byte[] BuildAccentIcoBytes(SD.Color customAccent)
         {
-            int[] sizes = new[] { 16, 20, 24, 32, 48, 64 };
-            var pngs = new byte[sizes.Length][];
-            for (int i = 0; i < sizes.Length; i++)
-            {
-                using (var bmp = RenderMedallionBitmap(sizes[i], true, false, customAccent))
-                using (var pngMs = new MemoryStream())
-                {
-                    bmp.Save(pngMs, SD.Imaging.ImageFormat.Png);
-                    pngs[i] = pngMs.ToArray();
-                }
-            }
-            using (var ms = new MemoryStream())
-            using (var bw = new BinaryWriter(ms))
-            {
-                bw.Write((ushort)0);
-                bw.Write((ushort)1);
-                bw.Write((ushort)sizes.Length);
-                int offset = 6 + 16 * sizes.Length;
-                for (int i = 0; i < sizes.Length; i++)
-                {
-                    bw.Write((byte)(sizes[i] % 256));
-                    bw.Write((byte)(sizes[i] % 256));
-                    bw.Write((byte)0);
-                    bw.Write((byte)0);
-                    bw.Write((ushort)1);
-                    bw.Write((ushort)32);
-                    bw.Write((uint)pngs[i].Length);
-                    bw.Write((uint)offset);
-                    offset += pngs[i].Length;
-                }
-                for (int i = 0; i < pngs.Length; i++) bw.Write(pngs[i]);
-                bw.Flush();
-                return ms.ToArray();
-            }
+            return RavenArt.Ico(new[] { 16, 20, 24, 32, 48, 64 }, customAccent);
         }
 
-        // Cyber Shield Raven icon (Mullvad style: solid accent circle with dark navy raven cutout for maximum clarity)
+        // Raven on a shield, drawn by RavenArt (same symbol as the exe icon and the connect button)
         static SD.Bitmap RenderMedallionBitmap(int s, bool active, bool warn, SD.Color? customAccent)
         {
-            var bmp = new SD.Bitmap(s, s);
-            using (SD.Graphics g = SD.Graphics.FromImage(bmp))
-            {
-                g.SmoothingMode = SD.Drawing2D.SmoothingMode.AntiAlias;
-                g.PixelOffsetMode = SD.Drawing2D.PixelOffsetMode.HighQuality;
-                g.Clear(SD.Color.Transparent);
-
-                float inset = s <= 20 ? 0.5f : 1.0f;
-                if (warn)
-                {
-                    using (var bg = new SD.SolidBrush(SD.Color.FromArgb(255, 213, 36)))
-                        g.FillEllipse(bg, inset, inset, s - 2 * inset, s - 2 * inset);
-
-                    float cx = s / 2.0F, cy = s / 2.0F;
-                    g.TranslateTransform(cx - 0.5f, cy);
-                    using (var dark = new SD.SolidBrush(SD.Color.FromArgb(16, 28, 44)))
-                        DrawRavenShape(g, dark, dark, s / 115.0F);
-                }
-                else if (active)
-                {
-                    SD.Color baseCol = customAccent ?? SD.Color.FromArgb(68, 173, 77);
-                    using (var bg = new SD.SolidBrush(baseCol))
-                        g.FillEllipse(bg, inset, inset, s - 2 * inset, s - 2 * inset);
-
-                    float cx = s / 2.0F, cy = s / 2.0F;
-                    g.TranslateTransform(cx - 0.5f, cy);
-                    using (var dark = new SD.SolidBrush(SD.Color.FromArgb(16, 28, 44)))
-                        DrawRavenShape(g, dark, dark, s / 115.0F);
-                }
-                else
-                {
-                    using (var bg = new SD.SolidBrush(SD.Color.FromArgb(20, 30, 46)))
-                        g.FillEllipse(bg, inset, inset, s - 2 * inset, s - 2 * inset);
-
-                    float penWidth = s <= 20 ? 1.2f : Math.Max(1.5f, s / 20.0f);
-                    using (var ringPen = new SD.Pen(SD.Color.FromArgb(60, 75, 96), penWidth))
-                        g.DrawEllipse(ringPen, inset, inset, s - 2 * inset, s - 2 * inset);
-
-                    float cx = s / 2.0F, cy = s / 2.0F;
-                    g.TranslateTransform(cx - 0.5f, cy);
-                    using (var muted = new SD.SolidBrush(SD.Color.FromArgb(120, 138, 162)))
-                        DrawRavenShape(g, muted, muted, s / 125.0F);
-                }
-            }
-            return bmp;
+            return RavenArt.Medallion(s, warn ? RavenArt.Warn : active ? RavenArt.On : RavenArt.Off, customAccent ?? RavenArt.DefaultAccent);
         }
 
         static SD.Icon TrayIcon(bool active, bool warn, SD.Color? customAccent = null, int? targetSize = null)
@@ -579,51 +515,6 @@ namespace VpnPanel
                 try { return (SD.Icon)SD.Icon.FromHandle(hIcon).Clone(); }
                 finally { DestroyIcon(hIcon); }
             }
-        }
-
-        static void DrawRavenShape(SD.Graphics g, SD.Brush bHead, SD.Brush bTail, float scale)
-        {
-            var st = g.Save();
-            if (Math.Abs(scale - 1.0F) > 0.001F)
-                g.ScaleTransform(scale, scale);
-
-            using (var bp = new SD.Drawing2D.GraphicsPath())
-            {
-                bp.AddBezier(9, -24, 19, -24, 27, -21, 31, -15);
-                bp.AddBezier(31, -15, 22, -14, 15, -14, 9, -15);
-                bp.CloseFigure();
-                g.FillPath(bHead, bp);
-            }
-
-            using (var hp = new SD.Drawing2D.GraphicsPath())
-            {
-                hp.AddBezier(-16, -10, -14, -26, -5, -31, 5, -29);
-                hp.AddBezier(5, -29, 11, -28, 12, -21, 9, -17);
-                hp.AddBezier(9, -17, 8, -12, 10, -8, 12, -5);
-                hp.AddBezier(12, -5, 2, -4, -7, -4, -16, -10);
-                hp.CloseFigure();
-                g.FillPath(bHead, hp);
-            }
-
-            using (var wp = new SD.Drawing2D.GraphicsPath())
-            {
-                wp.AddBezier(-16, -10, -28, 2, -26, 26, -9, 41);
-                wp.AddBezier(-9, 41, -4, 46, 1, 46, 5, 41);
-                wp.AddBezier(5, 41, 22, 26, 25, 4, 15, -5);
-                wp.AddBezier(15, -5, 5, -8, -5, -8, -16, -10);
-                wp.CloseFigure();
-                g.FillPath(bHead, wp);
-            }
-
-            using (var tp = new SD.Drawing2D.GraphicsPath())
-            {
-                tp.AddBezier(-12, 33, -15, 47, -17, 57, -10, 60);
-                tp.AddBezier(-10, 60, -4, 64, 3, 64, 9, 60);
-                tp.AddBezier(9, 60, 15, 57, 14, 47, 10, 33);
-                tp.CloseFigure();
-                g.FillPath(bTail, tp);
-            }
-            g.Restore(st);
         }
 
         // ---------- diagnostics (Testes & Saúde) ----------

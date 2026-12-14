@@ -51,8 +51,7 @@ namespace VpnPanel
         readonly Button btnPower;
         readonly Ellipse statusRing, statusSpinner;
         readonly RotateTransform spinnerRotate;
-        readonly System.Windows.Shapes.Path shieldBg, ravenBeak, ravenHead, ravenBody, ravenTail;
-        readonly Ellipse ravenEye;
+        readonly System.Windows.Shapes.Path shieldBg, ravenBody, ravenWing, ravenEye;
         volatile int connectSeq;
         readonly TextBlock txtStatus, txtScope, txtUptime, txtDown, txtUp, txtDownIcon;
         readonly WrapPanel homeAppsPanel;
@@ -123,7 +122,7 @@ namespace VpnPanel
         SD.Icon trayOn, trayOff, trayWarn;
         readonly WrapPanel panelColorPresets;
         ColorThemePreset activePreset;
-        static SD.Color activeGdiAccent = SD.Color.FromArgb(68, 173, 77);
+        static SD.Color activeGdiAccent = RavenArt.DefaultAccent;
         readonly DispatcherTimer pollTimer, ipTimer, reconnectTimer, geoDebounce;
         readonly Dictionary<string, ImageSource> iconCache = new Dictionary<string, ImageSource>(StringComparer.OrdinalIgnoreCase);
         readonly Dictionary<string, DateTime> iconMisses = new Dictionary<string, DateTime>(StringComparer.OrdinalIgnoreCase);
@@ -347,11 +346,9 @@ namespace VpnPanel
             statusSpinner = E<Ellipse>("StatusSpinner");
             spinnerRotate = (RotateTransform)statusSpinner.RenderTransform;
             shieldBg = E<System.Windows.Shapes.Path>("ShieldBg");
-            ravenBeak = E<System.Windows.Shapes.Path>("RavenBeak");
-            ravenHead = E<System.Windows.Shapes.Path>("RavenHead");
             ravenBody = E<System.Windows.Shapes.Path>("RavenBody");
-            ravenTail = E<System.Windows.Shapes.Path>("RavenTail");
-            ravenEye = E<Ellipse>("RavenEye");
+            ravenWing = E<System.Windows.Shapes.Path>("RavenWing");
+            ravenEye = E<System.Windows.Shapes.Path>("RavenEye");
             E<Image>("SetupMedallion").Source = w.Icon;
             txtStatus = E<TextBlock>("TxtStatus");
             txtScope = E<TextBlock>("TxtScope");
@@ -705,6 +702,7 @@ namespace VpnPanel
             btnApplyUpdate.Click += (s, e) => InstallUpdate();
             btnResetLock.Click += (s, e) => ResetNetworkLockAction();
             if (btnCleanLegacy != null) btnCleanLegacy.Click += (s, e) => CleanLegacyAction();
+            E<Button>("BtnAdvanced").Click += (s, e) => ToggleAdvanced();
             E<Button>("BtnBackup").Click += (s, e) => ExportBackup();
             E<Button>("BtnLog").Click += (s, e) => OpenLog();
             E<Button>("BtnDataDir").Click += (s, e) => Process.Start("explorer.exe", "\"" + Paths.Data + "\"");

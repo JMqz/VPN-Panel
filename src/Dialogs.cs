@@ -330,16 +330,16 @@ namespace VpnPanel
             {
                 var isoBadge = new Border
                 {
-                    Background = B("AccentSoft"),
+                    Background = B("SecureSoft"),
                     CornerRadius = new CornerRadius(8),
                     Padding = new Thickness(10, 8, 10, 8),
                     Margin = new Thickness(0, 10, 0, 0),
                 };
                 var isoText = new TextBlock
                 {
-                    Text = "Proteção anti-vazamento ativa: DNS e IPv6 da VPN isolados para não deixar o DNS do Windows lento nem alterar o ping dos jogos.",
+                    Text = "Proteção contra vazamento ligada: os apps de fora da VPN continuam com a internet e o ping normais.",
                     FontSize = 11.5,
-                    Foreground = B("Accent"),
+                    Foreground = B("SecureText"),
                     TextWrapping = TextWrapping.Wrap,
                 };
                 isoBadge.Child = isoText;
@@ -376,7 +376,7 @@ namespace VpnPanel
                 listHost.Children.Add(new TextBlock
                 {
                     Text = "PASSANDO PELA VPN (" + cfg.Name.ToUpperInvariant() + ")",
-                    FontSize = 10.5, FontWeight = FontWeights.SemiBold, Foreground = B("Accent"),
+                    FontSize = 10.5, FontWeight = FontWeights.SemiBold, Foreground = B("SecureText"),
                     Margin = new Thickness(4, 2, 0, 6),
                 });
                 if (inVpn.Count == 0)
@@ -434,7 +434,7 @@ namespace VpnPanel
                 CornerRadius = new CornerRadius(8),
                 Padding = new Thickness(8, 6, 8, 6),
                 Margin = new Thickness(0, 0, 0, 3),
-                Background = inVpn ? B("AccentSoft") : B("Surface2"),
+                Background = inVpn ? B("SecureSoft") : B("Surface2"),
             };
             var g = new Grid();
             g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
@@ -469,7 +469,7 @@ namespace VpnPanel
                 Text = inVpn ? "VPN" : "Direto",
                 FontSize = 11,
                 FontWeight = FontWeights.SemiBold,
-                Foreground = inVpn ? B("Accent") : B("Muted"),
+                Foreground = inVpn ? B("SecureText") : B("Muted"),
                 VerticalAlignment = VerticalAlignment.Center,
             };
             Grid.SetColumn(pill, 2);

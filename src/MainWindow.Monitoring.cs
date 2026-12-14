@@ -347,8 +347,8 @@ namespace VpnPanel
                             {
                                 // Never restart a working tunnel by itself: that would cut a call or a live
                                 // stream for an optimization. The new MTU is saved and used on the next connection.
-                                ShowBanner(true, "MTU adaptado para " + hr.SuggestedMtu + " bytes",
-                                    "O log acusou pacotes acima do MTU. O ajuste vale na próxima conexão; reconecte quando puder (isso interrompe chamadas e transmissões por alguns segundos).",
+                                ShowBanner(true, "Conexão ajustada (pacotes de " + hr.SuggestedMtu + " bytes)",
+                                    "A conexão estava cortando pacotes grandes. O ajuste vale na próxima conexão; reconecte quando puder (isso interrompe chamadas e transmissões por alguns segundos).",
                                     "Reconectar agora", ReconnectByUser, "Depois", HideBanner);
                             }
                             else if (hr != null && hr.FixedCount > 0)

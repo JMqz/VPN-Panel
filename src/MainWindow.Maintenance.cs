@@ -155,7 +155,7 @@ namespace VpnPanel
                 if (WindowShowing)
                 {
                     bool ok = Dialogs.Confirm(w, "Restaurar internet padrão?",
-                        "Para limpar bloqueios WFP, IPv6 fantasma e DNS preso com segurança, a VPN será desconectada antes.",
+                        "Para restaurar a internet com segurança, a VPN será desligada antes.",
                         "Desconectar e restaurar", true);
                     if (!ok) return;
                 }
@@ -214,7 +214,7 @@ namespace VpnPanel
         {
             if (cleanLegacyRunning) return;
             if (!Dialogs.Confirm(w, "Limpar versões antigas e resíduos?",
-                "Isso remove arquivos temporários antigos, scripts legados (C:\\VPN), entradas/tarefas obsoletas de versões anteriores e comentários de DNS acidentais em servidores (com backup ZIP antes).\n\nSeus servidores e preferências atuais são preservados.",
+                "Isso apaga arquivos temporários e sobras de versões antigas do app. Antes, uma cópia dos servidores é guardada.\n\nSeus servidores e preferências continuam como estão.",
                 "Limpar agora", false))
                 return;
 

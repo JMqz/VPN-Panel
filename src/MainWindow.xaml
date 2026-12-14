@@ -28,7 +28,7 @@
       <ScrollViewer x:Name="PageSetup" VerticalScrollBarVisibility="Auto" Visibility="Collapsed">
         <StackPanel Margin="20,12,20,16">
           <Image x:Name="SetupMedallion" Width="72" Height="72" HorizontalAlignment="Center" RenderOptions.BitmapScalingMode="HighQuality"/>
-          <TextBlock Text="Vamos deixar tudo pronto" FontSize="21" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,16,0,6"/>
+          <TextBlock Text="Vamos deixar tudo pronto" FontFamily="{StaticResource Display}" FontSize="22" FontWeight="Bold" HorizontalAlignment="Center" Margin="0,16,0,6"/>
           <TextBlock Style="{StaticResource Caption}" TextAlignment="Center" FontSize="13" Margin="10,0"
                      Text="São só dois passos. Depois disso, conectar é um clique."/>
 
@@ -45,7 +45,7 @@
                 <TextBlock Text="Instalar o WireSock" FontWeight="SemiBold" FontSize="14"/>
                 <TextBlock Style="{StaticResource Caption}" Margin="0,3,0,0"
                            Text="Programa gratuito que faz a conexão segura. O VPN Panel controla ele para você."/>
-                <TextBlock x:Name="Step1Done" Text="Instalado" Foreground="{DynamicResource Accent}" FontWeight="SemiBold" Margin="0,8,0,0" Visibility="Collapsed"/>
+                <TextBlock x:Name="Step1Done" Text="Instalado" Foreground="{DynamicResource SecureText}" FontWeight="SemiBold" Margin="0,8,0,0" Visibility="Collapsed"/>
                 <StackPanel x:Name="Step1Actions" Margin="0,10,0,0">
                   <StackPanel x:Name="Step1Working" Orientation="Horizontal">
                     <Ellipse x:Name="Step1Spinner" Width="18" Height="18" Stroke="{DynamicResource Accent}" StrokeThickness="2.5" StrokeDashArray="8 200"
@@ -86,7 +86,7 @@
                 <TextBlock Text="Adicionar um servidor" FontWeight="SemiBold" FontSize="14"/>
                 <TextBlock Style="{StaticResource Caption}" Margin="0,3,0,0"
                            Text="O servidor vem num arquivo que você baixa no site da sua VPN. No Proton VPN é grátis."/>
-                <Border x:Name="Step2Found" Background="{DynamicResource AccentSoft}" CornerRadius="8" Padding="12,10" Margin="0,10,0,0" Visibility="Collapsed">
+                <Border x:Name="Step2Found" Background="{DynamicResource SecureSoft}" CornerRadius="8" Padding="12,10" Margin="0,10,0,0" Visibility="Collapsed">
                   <StackPanel>
                     <TextBlock x:Name="TxtStep2Found" TextWrapping="Wrap"/>
                     <Button x:Name="BtnStep2Found" Style="{StaticResource PrimaryButton}" Content="Adicionar este" HorizontalAlignment="Left" Padding="12,6" Margin="0,8,0,0"/>
@@ -149,7 +149,7 @@
               <RadialGradientBrush>
                 <GradientStop Color="#3044AD4D" Offset="0"/>
                 <GradientStop Color="#1044AD4D" Offset="0.6"/>
-                <GradientStop Color="#00101C2C" Offset="1"/>
+                <GradientStop Color="#00121315" Offset="1"/>
               </RadialGradientBrush>
             </Ellipse.Fill>
           </Ellipse>
@@ -177,31 +177,32 @@
                   <TranslateTransform X="0" Y="-2"/>
                 </Canvas.RenderTransform>
                 <!-- Shield Contour -->
-                <Path x:Name="ShieldBg" Fill="{StaticResource Bg}" Stroke="{StaticResource Line}" StrokeThickness="2.2"
-                      Data="M 64,10 C 98,10 112,19 114,30 C 114,80 90,108 64,122 C 38,108 14,80 14,30 C 16,19 30,10 64,10 Z"/>
+                <Path x:Name="ShieldBg" Fill="{StaticResource Bg}" Stroke="{StaticResource Line}" StrokeThickness="2.6" StrokeLineJoin="Round"
+                      Data="M 64,8 L 103,27 V 77 L 64,120 L 25,77 V 27 Z"/>
 
-                <!-- Raven Silhouette Inside Shield -->
-                <!-- Tail Feathers (rendered under body so top edge is seamlessly covered) -->
-                <Path x:Name="RavenTail" Fill="{StaticResource Muted}"
-                      Data="M 53,92 C 50,105 49,114 55,116 C 60,120 67,120 72,116 C 77,114 76,105 73,92 Z"/>
-                <!-- Beak -->
-                <Path x:Name="RavenBeak" Fill="{StaticResource Muted}"
-                      Data="M 72,40 C 81,40 88,43 92,48 C 92,48 84,49 78,49 C 72,48 72,40 72,40 Z"/>
-                <!-- Head & Crest -->
-                <Path x:Name="RavenHead" Fill="{StaticResource Muted}"
-                      Data="M 50,54 C 52,40 60,35 69,37 C 74,38 75,44 72,47 C 72,47 71,52 73,55 C 75,58 66,60 58,60 C 50,60 50,54 50,54 Z"/>
-                <!-- Body & Wings (curved base covers tail top seamlessly) -->
+                <!-- Geometric raven inside the shield (same shapes and transform as RavenArt.cs: change both together) -->
+                <Canvas>
+                <Canvas.RenderTransform>
+                  <TransformGroup>
+                    <TranslateTransform X="-64" Y="-64"/>
+                    <ScaleTransform ScaleX="0.78" ScaleY="0.78"/>
+                    <TranslateTransform X="69" Y="61"/>
+                  </TransformGroup>
+                </Canvas.RenderTransform>
                 <Path x:Name="RavenBody" Fill="{StaticResource Muted}"
-                      Data="M 50,54 C 40,65 42,86 56,100 C 60,104 65,104 68,100 C 82,86 84,67 76,58 C 67,56 59,56 50,54 Z"/>
-                <!-- Eye -->
-                <Ellipse x:Name="RavenEye" Canvas.Left="68" Canvas.Top="41" Width="3" Height="3" Fill="{StaticResource Bg}"/>
+                      Data="M 95,45 L 70,50 L 78,72 L 62,90 L 52,89 L 35,108 L 41,84 L 39,58 L 50,37 L 65,31 Z"/>
+                <!-- Wing: same fill as the body, outlined in the shield colour -->
+                <Path x:Name="RavenWing" Fill="{StaticResource Muted}" Stroke="{StaticResource Bg}" StrokeThickness="3" StrokeLineJoin="Round"
+                      Data="M 56,52 L 69,71 L 42,90 Z"/>
+                <Path x:Name="RavenEye" Fill="{StaticResource Bg}" Data="M 66,36 L 70,40 L 66,44 L 62,40 Z"/>
+                </Canvas>
               </Canvas>
             </Grid>
           </Button>
         </Grid>
 
         <StackPanel Grid.Row="2" HorizontalAlignment="Center" Margin="0,16,0,0">
-          <TextBlock x:Name="TxtStatus" Text="Desconectado" FontSize="22" FontWeight="Bold" HorizontalAlignment="Center"/>
+          <TextBlock x:Name="TxtStatus" Text="Desconectado" FontFamily="{StaticResource Display}" FontSize="24" FontWeight="Bold" HorizontalAlignment="Center"/>
           <TextBlock x:Name="TxtScope" Text="Seu tráfego não está protegido" Foreground="{StaticResource Muted}"
                      HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" Margin="12,4,12,0"/>
           <WrapPanel x:Name="HomeAppsPanel" HorizontalAlignment="Center" Margin="8,7,8,2" Visibility="Collapsed"/>
@@ -315,30 +316,32 @@
           <RowDefinition Height="*"/>
           <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
-        <DockPanel Margin="0,8,0,0">
-          <Button x:Name="BtnImport" AutomationProperties.Name="Adicionar servidor" DockPanel.Dock="Right" Style="{StaticResource PrimaryButton}" Padding="12,7" VerticalAlignment="Center">
-            <StackPanel Orientation="Horizontal">
-              <TextBlock Text="&#xE710;" FontFamily="{StaticResource Icons}" FontSize="12" VerticalAlignment="Center" Margin="0,0,7,0"/>
-              <TextBlock Text="Adicionar" VerticalAlignment="Center"/>
+        <StackPanel Margin="0,8,0,0">
+          <TextBlock Text="Servidores" Style="{StaticResource Title}"/>
+          <TextBlock Text="Escolha por onde sua conexão vai passar" Style="{StaticResource Caption}" Margin="0,2,0,0"/>
+          <DockPanel Margin="0,12,0,0">
+            <Button x:Name="BtnImport" AutomationProperties.Name="Adicionar servidor" DockPanel.Dock="Left" Style="{StaticResource PrimaryButton}" Padding="14,7" VerticalAlignment="Center">
+              <StackPanel Orientation="Horizontal">
+                <TextBlock Text="&#xE710;" FontFamily="{StaticResource Icons}" FontSize="12" VerticalAlignment="Center" Margin="0,0,7,0"/>
+                <TextBlock Text="Adicionar" VerticalAlignment="Center"/>
+              </StackPanel>
+            </Button>
+            <Button x:Name="BtnFastest" AutomationProperties.Name="Conectar ao mais rápido" DockPanel.Dock="Left" Style="{StaticResource GhostButton}"
+                    Padding="12,7" Margin="8,0,0,0" VerticalAlignment="Center" ToolTip="Conectar ao servidor com menor ping">
+              <StackPanel Orientation="Horizontal">
+                <TextBlock Text="&#xE945;" FontFamily="{StaticResource Icons}" FontSize="12" Foreground="{DynamicResource Accent}" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                <TextBlock Text="Mais rápido" VerticalAlignment="Center"/>
+              </StackPanel>
+            </Button>
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+              <Button x:Name="BtnLiveTest" AutomationProperties.Name="Testar servidores para live" Style="{StaticResource IconButton}"
+                      Content="&#xE93E;" FontSize="13" Padding="8" Margin="0,0,2,0"
+                      ToolTip="Melhor servidor para live: testa a estabilidade (oscilação e perda) de cada servidor"/>
+              <Button x:Name="BtnPing" AutomationProperties.Name="Medir latência dos servidores" Style="{StaticResource IconButton}"
+                      Content="&#xE72C;" FontSize="13" Padding="8" ToolTip="Medir a latência (ping) de novo"/>
             </StackPanel>
-          </Button>
-          <Button x:Name="BtnFastest" AutomationProperties.Name="Conectar ao mais rápido" DockPanel.Dock="Right" Style="{StaticResource GhostButton}"
-                  Padding="10,6" Margin="0,0,6,0" VerticalAlignment="Center" ToolTip="Conectar ao servidor com menor ping">
-            <StackPanel Orientation="Horizontal">
-              <TextBlock Text="&#xE945;" FontFamily="{StaticResource Icons}" FontSize="12" Foreground="{DynamicResource Accent}" VerticalAlignment="Center" Margin="0,0,6,0"/>
-              <TextBlock Text="Mais rápido" VerticalAlignment="Center"/>
-            </StackPanel>
-          </Button>
-          <Button x:Name="BtnPing" AutomationProperties.Name="Medir latência dos servidores" DockPanel.Dock="Right" Style="{StaticResource IconButton}"
-                  Content="&#xE72C;" FontSize="12" Padding="8" Margin="0,0,6,0" VerticalAlignment="Center" ToolTip="Medir a latência (ping) de novo"/>
-          <Button x:Name="BtnLiveTest" AutomationProperties.Name="Testar servidores para live" DockPanel.Dock="Right" Style="{StaticResource IconButton}"
-                  Content="&#xE93E;" FontSize="12" Padding="8" Margin="0,0,2,0" VerticalAlignment="Center"
-                  ToolTip="Melhor servidor para live: testa a estabilidade (oscilação e perda) de cada servidor"/>
-          <StackPanel>
-            <TextBlock Text="Servidores" Style="{StaticResource Title}"/>
-            <TextBlock Text="Escolha por onde sua conexão vai passar" Style="{StaticResource Caption}" Margin="0,2,0,0"/>
-          </StackPanel>
-        </DockPanel>
+          </DockPanel>
+        </StackPanel>
 
         <!-- Search filter -->
         <Grid x:Name="ServerSearchBox" Grid.Row="1" Margin="0,10,0,0">
@@ -397,7 +400,7 @@
         </StackPanel>
 
         <Border Grid.Row="1" Background="{StaticResource Surface}" BorderBrush="{StaticResource Line}" BorderThickness="1"
-                CornerRadius="10" Padding="3" Margin="0,10,0,0">
+                CornerRadius="18" Padding="3" Margin="0,10,0,0">
           <UniformGrid Columns="3">
             <RadioButton x:Name="SegAll" Style="{StaticResource Segment}" GroupName="seg" Content="Todos"/>
             <RadioButton x:Name="SegOnly" Style="{StaticResource Segment}" GroupName="seg" Content="Só estes"/>
@@ -472,105 +475,38 @@
             </DockPanel>
           </Border>
 
+          <!-- Simple first; everything technical lives under "Avançado" (collapsed) -->
           <TextBlock Text="CONEXÃO" FontSize="10.5" FontWeight="SemiBold" Foreground="{StaticResource Muted}" Margin="4,18,0,8"/>
           <Border Style="{StaticResource Card}" Padding="16,14">
             <StackPanel>
               <CheckBox x:Name="ChkReconnect" AutomationProperties.Name="Reconectar se a conexão cair" Style="{StaticResource Switch}">
                 <StackPanel>
                   <TextBlock Text="Reconectar se a conexão cair" FontWeight="SemiBold"/>
-                  <TextBlock Style="{StaticResource Caption}" Margin="0,2,0,0" Text="Tenta voltar sozinho até 4 vezes, aguarda rede e faz failover."/>
+                  <TextBlock Style="{StaticResource Caption}" Margin="0,2,0,0" Text="Se a VPN cair, o app tenta voltar sozinho."/>
                 </StackPanel>
               </CheckBox>
               <Border Height="1" Background="{StaticResource Line}" Margin="0,14"/>
               <CheckBox x:Name="ChkLock" AutomationProperties.Name="Bloquear a internet se a VPN cair" Style="{StaticResource Switch}">
                 <StackPanel>
                   <TextBlock Text="Bloquear a internet se a VPN cair" FontWeight="SemiBold"/>
-                  <TextBlock Style="{StaticResource Caption}" Margin="0,2,0,0" Text="Nada sai sem proteção (kill switch). Protege apenas no modo &quot;Todos&quot;; em split-tunneling é desativado para não bloquear o DNS e a internet."/>
+                  <TextBlock Style="{StaticResource Caption}" Margin="0,2,0,0" Text="Enquanto a VPN não volta, nada sai sem proteção. Só funciona quando todos os apps usam a VPN (aba Apps em &quot;Todos&quot;)."/>
                   <TextBlock x:Name="TxtLockNote" Style="{StaticResource Caption}" Foreground="{StaticResource Warn}" Margin="0,4,0,0" Visibility="Collapsed"/>
                 </StackPanel>
               </CheckBox>
               <Border Height="1" Background="{StaticResource Line}" Margin="0,14"/>
-              <CheckBox x:Name="ChkMtu" AutomationProperties.Name="Otimizar para chamadas, transmissões e jogos" Style="{StaticResource Switch}">
+              <CheckBox x:Name="ChkLiveGuard" AutomationProperties.Name="Proteger chamadas e transmissões do Discord" Style="{StaticResource Switch}">
                 <StackPanel>
-                  <TextBlock Text="Otimizar para chamadas, transmissões e jogos" FontWeight="SemiBold"/>
-                  <TextBlock Style="{StaticResource Caption}" Margin="0,2,0,0" Text="Evita travamentos em telas compartilhadas e pacotes UDP grandes (MTU 1380). Vale na próxima conexão."/>
+                  <TextBlock Text="Proteger chamadas do Discord" FontWeight="SemiBold"/>
+                  <TextBlock Style="{StaticResource Caption}" Margin="0,2,0,0" Text="Durante uma chamada ou transmissão, o app não reinicia a VPN sozinho e pede confirmação antes de desligar ou trocar de servidor."/>
                 </StackPanel>
               </CheckBox>
               <Border Height="1" Background="{StaticResource Line}" Margin="0,14"/>
-              <CheckBox x:Name="ChkGameMode" AutomationProperties.Name="Modo Estabilidade e Jogos UDP" Style="{StaticResource Switch}">
+              <CheckBox x:Name="ChkHotkey" AutomationProperties.Name="Atalho Ctrl+Alt+V para ligar e desligar" Style="{StaticResource Switch}">
                 <StackPanel>
-                  <TextBlock Text="Modo Estabilidade / Jogos UDP" FontWeight="SemiBold"/>
-                  <TextBlock Style="{StaticResource Caption}" Margin="0,2,0,0" Text="Keepalive 15s (evita quedas em CGNAT) e pré-calibra o MTU antes de conectar."/>
-                </StackPanel>
-              </CheckBox>
-              <Border Height="1" Background="{StaticResource Line}" Margin="0,14"/>
-              <CheckBox x:Name="ChkLiveGuard" AutomationProperties.Name="Modo Live para chamadas e transmissões do Discord" Style="{StaticResource Switch}">
-                <StackPanel>
-                  <TextBlock Text="Modo Live (Discord)" FontWeight="SemiBold"/>
-                  <TextBlock Style="{StaticResource Caption}" Margin="0,2,0,0" Text="Enquanto o Discord estiver em chamada ou transmitindo: o túnel só é reiniciado com uma segunda confirmação de que caiu, a autocura e os avisos de atualização esperam, e desligar ou trocar de servidor pede confirmação."/>
-                </StackPanel>
-              </CheckBox>
-              <Border Height="1" Background="{StaticResource Line}" Margin="0,14"/>
-              <StackPanel>
-                <TextBlock Text="DNS do túnel / Split" FontWeight="SemiBold"/>
-                <TextBlock Style="{StaticResource Caption}" Margin="0,2,0,10" Text="Use 1.1.1.1 ou 9.9.9.9 para evitar DNS lento da operadora mesmo em Split (Só estes) sem travar o Windows."/>
-                <Border Background="{StaticResource Surface2}" BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="10" Padding="3">
-                  <UniformGrid Columns="3">
-                    <RadioButton x:Name="SegDnsDefault" Style="{StaticResource Segment}" GroupName="dnsOpt" Content="Padrão"/>
-                    <RadioButton x:Name="SegDnsCloudflare" Style="{StaticResource Segment}" GroupName="dnsOpt" Content="1.1.1.1"/>
-                    <RadioButton x:Name="SegDnsQuad9" Style="{StaticResource Segment}" GroupName="dnsOpt" Content="9.9.9.9"/>
-                  </UniformGrid>
-                </Border>
-              </StackPanel>
-              <Border Height="1" Background="{StaticResource Line}" Margin="0,14"/>
-              <StackPanel>
-                <DockPanel>
-                  <Button x:Name="BtnInstallWireGuard" DockPanel.Dock="Right" Style="{StaticResource PrimaryButton}" Content="Instalar Wintun" Padding="10,5" FontSize="11.5" VerticalAlignment="Center" Visibility="Collapsed"/>
-                  <StackPanel>
-                    <TextBlock Text="Motor da VPN (Wintun / WireSock)" FontWeight="SemiBold"/>
-                    <TextBlock x:Name="TxtEngineStatus" Style="{StaticResource Caption}" Margin="0,2,0,10" Text="Automático usa WireGuard/Wintun no modo Todos e WireSock em Split."/>
-                  </StackPanel>
-                </DockPanel>
-                <Border Background="{StaticResource Surface2}" BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="10" Padding="3">
-                  <UniformGrid Columns="2">
-                    <RadioButton x:Name="SegEngineAuto" Style="{StaticResource Segment}" GroupName="engineOpt" Content="Automático (Recomendado)"/>
-                    <RadioButton x:Name="SegEngineWireSock" Style="{StaticResource Segment}" GroupName="engineOpt" Content="Sempre WireSock"/>
-                  </UniformGrid>
-                </Border>
-              </StackPanel>
-              <Border Height="1" Background="{StaticResource Line}" Margin="0,14"/>
-              <CheckBox x:Name="ChkAutoHeal" AutomationProperties.Name="Autocura automática de rede e MTU" Style="{StaticResource Switch}">
-                <StackPanel>
-                  <TextBlock Text="Autocura automática de rede e MTU" FontWeight="SemiBold"/>
-                  <TextBlock Style="{StaticResource Caption}" Margin="0,2,0,0" Text="Limpa bloqueios WFP/rotas IPv6 fantasmas, para serviço WireSock em conflito e adapta o MTU da próxima conexão ao detectar perda ou fragmentação."/>
-                </StackPanel>
-              </CheckBox>
-              <Border Height="1" Background="{StaticResource Line}" Margin="0,14"/>
-              <CheckBox x:Name="ChkHotkey" AutomationProperties.Name="Atalho global Ctrl+Alt+V para conectar e desconectar" Style="{StaticResource Switch}">
-                <StackPanel>
-                  <TextBlock Text="Atalho global (Ctrl + Alt + V)" FontWeight="SemiBold"/>
+                  <TextBlock Text="Atalho Ctrl + Alt + V" FontWeight="SemiBold"/>
                   <TextBlock Style="{StaticResource Caption}" Margin="0,2,0,0" Text="Liga ou desliga a VPN de qualquer janela ou jogo."/>
                 </StackPanel>
               </CheckBox>
-            </StackPanel>
-          </Border>
-
-          <TextBlock Text="REDE DE AMIGOS" FontSize="10.5" FontWeight="SemiBold" Foreground="{StaticResource Muted}" Margin="4,18,0,8"/>
-          <Border Style="{StaticResource Card}" Padding="16,14">
-            <CheckBox x:Name="ChkLanFeature" AutomationProperties.Name="Rede de amigos (LAN virtual)" Style="{StaticResource Switch}">
-              <StackPanel>
-                <TextBlock Text="Rede de amigos (LAN virtual)" FontWeight="SemiBold"/>
-                <TextBlock Style="{StaticResource Caption}" Margin="0,2,0,0" Text="Mostra a aba Rede: uma rede local pela internet para jogar com os amigos, como o Radmin. Desligada, nada é baixado nem fica rodando."/>
-              </StackPanel>
-            </CheckBox>
-          </Border>
-
-          <TextBlock Text="PERSONALIZAÇÃO DE CORES" FontSize="10.5" FontWeight="SemiBold" Foreground="{StaticResource Muted}" Margin="4,18,0,8"/>
-          <Border Style="{StaticResource Card}" Padding="16,14">
-            <StackPanel>
-              <TextBlock Text="Cor de destaque" FontWeight="SemiBold"/>
-              <TextBlock Style="{StaticResource Caption}" Margin="0,2,0,12" Text="Escolha a cor principal para a conexão, os botões e o ícone do corvo na bandeja."/>
-              <WrapPanel x:Name="PanelColorPresets"/>
             </StackPanel>
           </Border>
 
@@ -580,7 +516,7 @@
               <CheckBox x:Name="ChkStartup" AutomationProperties.Name="Iniciar com o Windows" Style="{StaticResource Switch}">
                 <StackPanel>
                   <TextBlock Text="Iniciar com o Windows" FontWeight="SemiBold"/>
-                  <TextBlock Style="{StaticResource Caption}" Margin="0,2,0,0" Text="Fica pronto na bandeja, perto do relógio."/>
+                  <TextBlock Style="{StaticResource Caption}" Margin="0,2,0,0" Text="Fica pronto perto do relógio."/>
                 </StackPanel>
               </CheckBox>
               <Border Height="1" Background="{StaticResource Line}" Margin="0,14"/>
@@ -598,13 +534,32 @@
                 </StackPanel>
               </CheckBox>
               <Border Height="1" Background="{StaticResource Line}" Margin="0,14"/>
-              <CheckBox x:Name="ChkUpdates" AutomationProperties.Name="Verificar atualizações automaticamente" Style="{StaticResource Switch}">
+              <CheckBox x:Name="ChkUpdates" AutomationProperties.Name="Avisar quando houver versão nova" Style="{StaticResource Switch}">
                 <StackPanel>
-                  <TextBlock Text="Verificar atualizações automaticamente" FontWeight="SemiBold"/>
-                  <TextBlock Style="{StaticResource Caption}" Margin="0,2,0,0" Text="Avisa quando houver uma nova versão disponível."/>
+                  <TextBlock Text="Avisar quando houver versão nova" FontWeight="SemiBold"/>
+                  <TextBlock Style="{StaticResource Caption}" Margin="0,2,0,0" Text="O app confere sozinho e avisa aqui em Opções."/>
                 </StackPanel>
               </CheckBox>
             </StackPanel>
+          </Border>
+
+          <TextBlock Text="APARÊNCIA" FontSize="10.5" FontWeight="SemiBold" Foreground="{StaticResource Muted}" Margin="4,18,0,8"/>
+          <Border Style="{StaticResource Card}" Padding="16,14">
+            <StackPanel>
+              <TextBlock Text="Cor do app" FontWeight="SemiBold"/>
+              <TextBlock Style="{StaticResource Caption}" Margin="0,2,0,12" Text="Muda a cor dos botões e do ícone perto do relógio."/>
+              <WrapPanel x:Name="PanelColorPresets"/>
+            </StackPanel>
+          </Border>
+
+          <TextBlock Text="REDE DE AMIGOS" FontSize="10.5" FontWeight="SemiBold" Foreground="{StaticResource Muted}" Margin="4,18,0,8"/>
+          <Border Style="{StaticResource Card}" Padding="16,14">
+            <CheckBox x:Name="ChkLanFeature" AutomationProperties.Name="Rede de amigos" Style="{StaticResource Switch}">
+              <StackPanel>
+                <TextBlock Text="Rede de amigos" FontWeight="SemiBold"/>
+                <TextBlock Style="{StaticResource Caption}" Margin="0,2,0,0" Text="Mostra a aba Rede: uma rede só de vocês pela internet, para jogar junto como se estivessem na mesma casa. Desligada, nada é baixado nem fica rodando."/>
+              </StackPanel>
+            </CheckBox>
           </Border>
 
           <Border Style="{StaticResource Card}" Margin="0,18,0,0" Padding="6">
@@ -620,35 +575,14 @@
                 <DockPanel>
                   <TextBlock DockPanel.Dock="Right" Text="&#xE76C;" FontFamily="{StaticResource Icons}" FontSize="11" Foreground="{StaticResource Muted}" VerticalAlignment="Center"/>
                   <TextBlock Text="&#xE72D;" FontFamily="{StaticResource Icons}" FontSize="14" Foreground="{StaticResource Muted}" VerticalAlignment="Center" Margin="0,0,12,0"/>
-                  <TextBlock Text="Fazer backup dos servidores (.zip)" VerticalAlignment="Center"/>
+                  <TextBlock Text="Guardar uma cópia dos servidores" VerticalAlignment="Center"/>
                 </DockPanel>
               </Button>
-              <Button x:Name="BtnLog" AutomationProperties.Name="Ver log da conexão" Style="{StaticResource GhostButton}" Background="Transparent" HorizontalContentAlignment="Stretch" Padding="10,9">
-                <DockPanel>
-                  <TextBlock DockPanel.Dock="Right" Text="&#xE76C;" FontFamily="{StaticResource Icons}" FontSize="11" Foreground="{StaticResource Muted}" VerticalAlignment="Center"/>
-                  <TextBlock Text="&#xE9F9;" FontFamily="{StaticResource Icons}" FontSize="14" Foreground="{StaticResource Muted}" VerticalAlignment="Center" Margin="0,0,12,0"/>
-                  <TextBlock Text="Ver log da conexão" VerticalAlignment="Center"/>
-                </DockPanel>
-              </Button>
-              <Button x:Name="BtnDataDir" AutomationProperties.Name="Abrir pasta de dados" Style="{StaticResource GhostButton}" Background="Transparent" HorizontalContentAlignment="Stretch" Padding="10,9">
-                <DockPanel>
-                  <TextBlock DockPanel.Dock="Right" Text="&#xE76C;" FontFamily="{StaticResource Icons}" FontSize="11" Foreground="{StaticResource Muted}" VerticalAlignment="Center"/>
-                  <TextBlock Text="&#xE8B7;" FontFamily="{StaticResource Icons}" FontSize="14" Foreground="{StaticResource Muted}" VerticalAlignment="Center" Margin="0,0,12,0"/>
-                  <TextBlock Text="Abrir pasta de dados" VerticalAlignment="Center"/>
-                </DockPanel>
-              </Button>
-              <Button x:Name="BtnResetLock" AutomationProperties.Name="Restaurar internet padrão" Style="{StaticResource GhostButton}" Background="Transparent" HorizontalContentAlignment="Stretch" Padding="10,9" ToolTip="Desativa bloqueios WFP, limpa IPv6 fantasma, restaura DNS preso de VPN, limpa cache DNS e testa a internet base">
+              <Button x:Name="BtnResetLock" AutomationProperties.Name="Restaurar internet padrão" Style="{StaticResource GhostButton}" Background="Transparent" HorizontalContentAlignment="Stretch" Padding="10,9" ToolTip="Use se a internet não voltar depois de desligar a VPN: tira os bloqueios que a VPN deixou e testa a conexão">
                 <DockPanel>
                   <TextBlock DockPanel.Dock="Right" Text="&#xE76C;" FontFamily="{StaticResource Icons}" FontSize="11" Foreground="{StaticResource Muted}" VerticalAlignment="Center"/>
                   <TextBlock Text="&#xE72C;" FontFamily="{StaticResource Icons}" FontSize="14" Foreground="{StaticResource Muted}" VerticalAlignment="Center" Margin="0,0,12,0"/>
-                  <TextBlock Text="Restaurar internet padrão (liberar bloqueio)" VerticalAlignment="Center"/>
-                </DockPanel>
-              </Button>
-              <Button x:Name="BtnCleanLegacy" AutomationProperties.Name="Limpar versões antigas e resíduos" Style="{StaticResource GhostButton}" Background="Transparent" HorizontalContentAlignment="Stretch" Padding="10,9" ToolTip="Remove scripts antigos, tarefas/registros obsoletos e limpa marcações antigas dos servidores após backup">
-                <DockPanel>
-                  <TextBlock DockPanel.Dock="Right" Text="&#xE76C;" FontFamily="{StaticResource Icons}" FontSize="11" Foreground="{StaticResource Muted}" VerticalAlignment="Center"/>
-                  <TextBlock Text="&#xE74D;" FontFamily="{StaticResource Icons}" FontSize="14" Foreground="{StaticResource Muted}" VerticalAlignment="Center" Margin="0,0,12,0"/>
-                  <TextBlock Text="Limpar versões antigas e resíduos" VerticalAlignment="Center"/>
+                  <TextBlock Text="A internet parou? Restaurar" VerticalAlignment="Center"/>
                 </DockPanel>
               </Button>
               <Button x:Name="BtnQuit" AutomationProperties.Name="Sair do VPN Panel" Style="{StaticResource GhostButton}" Background="Transparent" HorizontalContentAlignment="Stretch" Padding="10,9">
@@ -659,6 +593,96 @@
               </Button>
             </StackPanel>
           </Border>
+
+          <!-- Avançado: closed until asked for (MainWindow.Options.cs, ToggleAdvanced) -->
+          <Button x:Name="BtnAdvanced" AutomationProperties.Name="Avançado" Style="{StaticResource CardButton}" Margin="0,18,0,0">
+            <DockPanel>
+              <TextBlock x:Name="TxtAdvancedChevron" DockPanel.Dock="Right" Text="&#xE70D;" FontFamily="{StaticResource Icons}" FontSize="11" Foreground="{StaticResource Muted}" VerticalAlignment="Center"/>
+              <StackPanel>
+                <TextBlock Text="Avançado" FontWeight="SemiBold"/>
+                <TextBlock Style="{StaticResource Caption}" Margin="0,2,0,0" Text="Ajustes técnicos. Só mexa se souber o que faz ou se alguém pedir."/>
+              </StackPanel>
+            </DockPanel>
+          </Button>
+          <StackPanel x:Name="PanelAdvanced" Visibility="Collapsed">
+            <Border Style="{StaticResource Card}" Margin="0,10,0,0" Padding="16,14">
+              <StackPanel>
+              <CheckBox x:Name="ChkMtu" AutomationProperties.Name="Pacotes menores para chamadas, transmissões e jogos" Style="{StaticResource Switch}">
+                <StackPanel>
+                  <TextBlock Text="Pacotes menores para chamadas e jogos" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                  <TextBlock Style="{StaticResource Caption}" Margin="0,2,0,0" Text="Usa MTU 1380 para a tela compartilhada e os jogos não travarem. Vale na próxima conexão."/>
+                </StackPanel>
+              </CheckBox>
+              <Border Height="1" Background="{StaticResource Line}" Margin="0,14"/>
+              <CheckBox x:Name="ChkGameMode" AutomationProperties.Name="Modo estabilidade para jogos" Style="{StaticResource Switch}">
+                <StackPanel>
+                  <TextBlock Text="Modo estabilidade para jogos" FontWeight="SemiBold"/>
+                  <TextBlock Style="{StaticResource Caption}" Margin="0,2,0,0" Text="Mantém a conexão acordada a cada 15 s (keepalive) e mede o MTU antes de conectar. Ajuda em internet com CGNAT."/>
+                </StackPanel>
+              </CheckBox>
+              <Border Height="1" Background="{StaticResource Line}" Margin="0,14"/>
+              <CheckBox x:Name="ChkAutoHeal" AutomationProperties.Name="Consertar a rede sozinho" Style="{StaticResource Switch}">
+                <StackPanel>
+                  <TextBlock Text="Consertar a rede sozinho" FontWeight="SemiBold"/>
+                  <TextBlock Style="{StaticResource Caption}" Margin="0,2,0,0" Text="Ao notar perda de pacotes, tira bloqueios e rotas que sobraram, encerra o serviço do WireSock em conflito e ajusta o MTU da próxima conexão."/>
+                </StackPanel>
+              </CheckBox>
+              <Border Height="1" Background="{StaticResource Line}" Margin="0,14"/>
+              <StackPanel>
+                <TextBlock Text="Servidor de nomes (DNS)" FontWeight="SemiBold"/>
+                <TextBlock Style="{StaticResource Caption}" Margin="0,2,0,10" Text="Se os sites demoram a abrir com a VPN, troque para 1.1.1.1 ou 9.9.9.9. Vale também quando só alguns apps usam a VPN."/>
+                <Border Background="{StaticResource Surface2}" BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="18" Padding="3">
+                  <UniformGrid Columns="3">
+                    <RadioButton x:Name="SegDnsDefault" Style="{StaticResource Segment}" GroupName="dnsOpt" Content="Padrão"/>
+                    <RadioButton x:Name="SegDnsCloudflare" Style="{StaticResource Segment}" GroupName="dnsOpt" Content="1.1.1.1"/>
+                    <RadioButton x:Name="SegDnsQuad9" Style="{StaticResource Segment}" GroupName="dnsOpt" Content="9.9.9.9"/>
+                  </UniformGrid>
+                </Border>
+              </StackPanel>
+              <Border Height="1" Background="{StaticResource Line}" Margin="0,14"/>
+              <StackPanel>
+                <DockPanel>
+                  <Button x:Name="BtnInstallWireGuard" DockPanel.Dock="Right" Style="{StaticResource GhostButton}" Content="Instalar" Padding="10,5" FontSize="11.5" VerticalAlignment="Center" Visibility="Collapsed"/>
+                  <StackPanel>
+                    <TextBlock Text="Motor da VPN" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                    <TextBlock x:Name="TxtEngineStatus" Style="{StaticResource Caption}" Margin="0,2,0,10" Text="Automático escolhe o melhor motor para cada caso."/>
+                  </StackPanel>
+                </DockPanel>
+                <Border Background="{StaticResource Surface2}" BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="18" Padding="3">
+                  <UniformGrid Columns="2">
+                    <RadioButton x:Name="SegEngineAuto" Style="{StaticResource Segment}" GroupName="engineOpt" Content="Automático"/>
+                    <RadioButton x:Name="SegEngineWireSock" Style="{StaticResource Segment}" GroupName="engineOpt" Content="Sempre WireSock"/>
+                  </UniformGrid>
+                </Border>
+              </StackPanel>
+              </StackPanel>
+            </Border>
+            <Border Style="{StaticResource Card}" Margin="0,10,0,0" Padding="6">
+              <StackPanel>
+              <Button x:Name="BtnLog" AutomationProperties.Name="Ver log da conexão" Style="{StaticResource GhostButton}" Background="Transparent" HorizontalContentAlignment="Stretch" Padding="10,9">
+                <DockPanel>
+                  <TextBlock DockPanel.Dock="Right" Text="&#xE76C;" FontFamily="{StaticResource Icons}" FontSize="11" Foreground="{StaticResource Muted}" VerticalAlignment="Center"/>
+                  <TextBlock Text="&#xE9F9;" FontFamily="{StaticResource Icons}" FontSize="14" Foreground="{StaticResource Muted}" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                  <TextBlock Text="Ver o registro da conexão (log)" VerticalAlignment="Center"/>
+                </DockPanel>
+              </Button>
+              <Button x:Name="BtnDataDir" AutomationProperties.Name="Abrir pasta de dados" Style="{StaticResource GhostButton}" Background="Transparent" HorizontalContentAlignment="Stretch" Padding="10,9">
+                <DockPanel>
+                  <TextBlock DockPanel.Dock="Right" Text="&#xE76C;" FontFamily="{StaticResource Icons}" FontSize="11" Foreground="{StaticResource Muted}" VerticalAlignment="Center"/>
+                  <TextBlock Text="&#xE8B7;" FontFamily="{StaticResource Icons}" FontSize="14" Foreground="{StaticResource Muted}" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                  <TextBlock Text="Abrir pasta de dados" VerticalAlignment="Center"/>
+                </DockPanel>
+              </Button>
+              <Button x:Name="BtnCleanLegacy" AutomationProperties.Name="Limpar versões antigas e resíduos" Style="{StaticResource GhostButton}" Background="Transparent" HorizontalContentAlignment="Stretch" Padding="10,9" ToolTip="Remove scripts antigos, tarefas/registros obsoletos e limpa marcações antigas dos servidores após backup">
+                <DockPanel>
+                  <TextBlock DockPanel.Dock="Right" Text="&#xE76C;" FontFamily="{StaticResource Icons}" FontSize="11" Foreground="{StaticResource Muted}" VerticalAlignment="Center"/>
+                  <TextBlock Text="&#xE74D;" FontFamily="{StaticResource Icons}" FontSize="14" Foreground="{StaticResource Muted}" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                  <TextBlock Text="Limpar sobras de versões antigas" VerticalAlignment="Center"/>
+                </DockPanel>
+              </Button>
+              </StackPanel>
+            </Border>
+          </StackPanel>
 
           <TextBlock x:Name="TxtAbout" Style="{StaticResource Caption}" TextAlignment="Center" Margin="0,16,0,0"/>
         </StackPanel>

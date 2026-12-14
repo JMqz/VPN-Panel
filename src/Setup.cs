@@ -227,6 +227,8 @@ namespace VpnPanel
                 if (File.Exists(localProbe)) File.Delete(localProbe);
                 string localIcons = Path.Combine(localProbeDir, "icons");
                 if (Directory.Exists(localIcons)) Directory.Delete(localIcons, true);
+                // the uninstaller itself may still hold the font files open
+                try { Directory.Delete(Path.Combine(localProbeDir, "fonts"), true); } catch { }
                 if (Directory.Exists(localProbeDir) && Directory.GetFileSystemEntries(localProbeDir).Length == 0)
                     Directory.Delete(localProbeDir);
             }
@@ -270,7 +272,7 @@ namespace VpnPanel
         public static Application ThemedApp()
         {
             var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
-            app.Resources = (ResourceDictionary)XamlReader.Parse(Res.Text("Theme.xaml"));
+            app.Resources = (ResourceDictionary)XamlReader.Parse(Res.Theme());
             return app;
         }
 
@@ -453,8 +455,8 @@ namespace VpnPanel
         void ShowDone(bool desktop, string wireSockError)
         {
             body.Children.Clear();
-            var check = new Border { Width = 72, Height = 72, CornerRadius = new CornerRadius(36), Background = B("AccentSoft"), Margin = new Thickness(0, 6, 0, 0) };
-            check.Child = new TextBlock { Text = "", FontFamily = (FontFamily)Application.Current.FindResource("Icons"), FontSize = 30, Foreground = B("Accent"), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+            var check = new Border { Width = 72, Height = 72, CornerRadius = new CornerRadius(36), Background = B("SecureSoft"), Margin = new Thickness(0, 6, 0, 0) };
+            check.Child = new TextBlock { Text = "", FontFamily = (FontFamily)Application.Current.FindResource("Icons"), FontSize = 30, Foreground = B("SecureText"), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
             body.Children.Add(check);
             body.Children.Add(new TextBlock { Text = "Tudo pronto!", FontSize = 22, FontWeight = FontWeights.SemiBold, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 16, 0, 0) });
             body.Children.Add(new TextBlock

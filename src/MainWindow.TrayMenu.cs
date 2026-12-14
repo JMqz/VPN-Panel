@@ -37,13 +37,13 @@ namespace VpnPanel
 
             protected override void OnRenderItemText(WF.ToolStripItemTextRenderEventArgs e)
             {
-                e.TextColor = e.Item.Enabled ? SD.Color.FromArgb(238, 241, 250) : SD.Color.FromArgb(142, 155, 192);
+                e.TextColor = e.Item.Enabled ? SD.Color.FromArgb(243, 244, 245) : SD.Color.FromArgb(154, 160, 168);
                 base.OnRenderItemText(e);
             }
 
             protected override void OnRenderArrow(WF.ToolStripArrowRenderEventArgs e)
             {
-                e.ArrowColor = SD.Color.FromArgb(142, 155, 192);
+                e.ArrowColor = SD.Color.FromArgb(154, 160, 168);
                 base.OnRenderArrow(e);
             }
 
@@ -64,9 +64,9 @@ namespace VpnPanel
 
         class DarkMenuColors : WF.ProfessionalColorTable
         {
-            static readonly SD.Color Bg = SD.Color.FromArgb(16, 28, 44);
-            static readonly SD.Color Hover = SD.Color.FromArgb(38, 59, 86);
-            static readonly SD.Color Line = SD.Color.FromArgb(34, 54, 79);
+            static readonly SD.Color Bg = SD.Color.FromArgb(18, 19, 21);
+            static readonly SD.Color Hover = SD.Color.FromArgb(49, 53, 58);
+            static readonly SD.Color Line = SD.Color.FromArgb(44, 47, 52);
             public override SD.Color ToolStripDropDownBackground { get { return Bg; } }
             public override SD.Color ImageMarginGradientBegin { get { return Bg; } }
             public override SD.Color ImageMarginGradientMiddle { get { return Bg; } }

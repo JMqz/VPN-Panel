@@ -104,7 +104,7 @@ namespace VpnPanel
             }
             catch { }
             if (string.IsNullOrEmpty(message))
-                return "O WireSock fechou sem explicar o motivo. Tente de novo ou veja os detalhes.";
+                return "A VPN fechou sem dizer o motivo. Tente de novo; se repetir, escolha outro servidor.";
 
             string lower = message.ToLowerInvariant();
             if (lower.Contains("private key") || lower.Contains("public key") || lower.Contains("preshared"))
@@ -114,15 +114,15 @@ namespace VpnPanel
             if (lower.Contains("address") || lower.Contains("allowedips") || lower.Contains("parse"))
                 return "O arquivo deste servidor tem um erro de formato. Baixe o arquivo de novo no site do seu provedor.";
             if (lower.Contains("inject") || lower.Contains("deferred") || lower.Contains("bypass"))
-                return "O driver do WireSock falhou ao repassar pacotes na placa de rede (conflito ou oscilação de adaptador).";
+                return "A VPN não conseguiu usar a placa de rede. Feche outros programas de VPN ou de jogos que mexem na rede e tente de novo.";
             if (lower.Contains("mtu"))
-                return "Pacote excedeu o MTU configurado no túnel. Ative 'Otimizar MTU' nas Opções.";
+                return "A conexão está cortando pacotes grandes. Ligue \"Pacotes menores para chamadas e jogos\" em Opções, Avançado.";
             if (lower.Contains("watchdog") || lower.Contains("adapter list changed"))
-                return "O WireSock reiniciou por alteração nos adaptadores de rede do Windows.";
+                return "A rede do Windows mudou (cabo, Wi-Fi ou outro programa de VPN) e a conexão precisou recomeçar.";
             if (lower.Contains("driver") || lower.Contains("adapter") || lower.Contains("wintun") || lower.Contains("ndis"))
-                return "O WireSock não conseguiu preparar a rede. Reinstale o WireSock e reinicie o computador.";
+                return "A VPN não conseguiu preparar a rede. Reinicie o computador; se repetir, reinstale o WireSock.";
             if (lower.Contains("access") && lower.Contains("denied"))
-                return "O Windows negou permissão ao WireSock. Feche e abra o VPN Panel de novo.";
+                return "O Windows negou a permissão. Feche e abra o VPN Panel de novo.";
             return message.Length > 140 ? message.Substring(0, 140) + "..." : message;
         }
 

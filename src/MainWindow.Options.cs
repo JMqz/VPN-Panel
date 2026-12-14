@@ -44,6 +44,16 @@ namespace VpnPanel
             if (page == pageLan) { lastLanQueryTick = 0; UpdateLanUi(); } // fresh member list on the next poll
         }
 
+        // Opções: the technical settings stay folded until the person asks for them
+        void ToggleAdvanced()
+        {
+            var panel = E<FrameworkElement>("PanelAdvanced");
+            bool open = panel.Visibility != Visibility.Visible;
+            panel.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
+            E<TextBlock>("TxtAdvancedChevron").Text = open ? "\uE70E" : "\uE70D";
+            if (open) panel.Dispatcher.BeginInvoke(DispatcherPriority.Loaded, new Action(() => panel.BringIntoView()));
+        }
+
         void UpdateSetup()
         {
             SetStep(step1Badge, step1Mark, "1", wireSockInstalled);
@@ -60,10 +70,10 @@ namespace VpnPanel
 
         static void SetStep(Border badge, TextBlock mark, string number, bool done)
         {
-            badge.Background = done ? B("Accent") : B("Surface2");
+            badge.Background = done ? B("Secure") : B("Surface2");
             mark.Text = done ? "" : number;
             mark.FontFamily = done ? (FontFamily)Application.Current.FindResource("Icons") : (FontFamily)Application.Current.FindResource("Font");
-            mark.Foreground = done ? B("OnAccent") : B("Text");
+            mark.Foreground = done ? B("Bg") : B("Text");
         }
 
         AppMode EffectiveAppMode()
@@ -85,7 +95,7 @@ namespace VpnPanel
             {
                 if (split)
                 {
-                    txtLockNote.Text = "Indisponível no modo Só estes / Exceto (o bloqueio impediria o DNS e apps fora da VPN).";
+                    txtLockNote.Text = "Não funciona quando só alguns apps usam a VPN: o bloqueio cortaria a internet dos outros.";
                     txtLockNote.Visibility = Visibility.Visible;
                 }
                 else
@@ -155,12 +165,12 @@ namespace VpnPanel
             if (hasWg)
             {
                 txtEngineStatus.Text = settings.EnginePreference == VpnEnginePreference.WireSock
-                    ? "WireGuard (Wintun) instalado, mas forçado para WireSock abaixo."
-                    : "WireGuard (Wintun L3) pronto — modo 'Todos' roda sem filtro NDIS na placa física.";
+                    ? "O WireGuard está instalado, mas a escolha abaixo usa sempre o WireSock."
+                    : "WireGuard pronto: é usado quando todos os apps passam pela VPN, e mexe menos na placa de rede.";
             }
             else
             {
-                txtEngineStatus.Text = "Wintun opcional não instalado (usando WireSock). Instale para eliminar filtro NDIS no modo 'Todos'.";
+                txtEngineStatus.Text = "Usando o WireSock. Opcional: instale o WireGuard para mexer menos na placa de rede quando todos os apps usam a VPN.";
             }
         }
 
@@ -208,7 +218,7 @@ namespace VpnPanel
         {
             if (exiting || wasRunning != true) return;
             ShowBanner(true, "Ajuste salvo para a próxima conexão",
-                "Reconecte a VPN para aplicar a mudança de Motor / Modo Jogos / DNS no túnel atual.",
+                "Reconecte a VPN para a mudança valer.",
                 "Reconectar agora", ReconnectByUser, "Depois", HideBanner);
         }
 

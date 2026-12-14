@@ -155,7 +155,7 @@ namespace VpnPanel
                     LogCrash("Dispatcher", e.Exception);
                     e.Handled = true;
                 };
-                app.Resources = (ResourceDictionary)XamlReader.Parse(Res.Text("Theme.xaml"));
+                app.Resources = (ResourceDictionary)XamlReader.Parse(Res.Theme());
                 new MainWindow(args.Any(a => a.Equals("--tray", StringComparison.OrdinalIgnoreCase)));
                 app.Run();
             }
@@ -207,6 +207,48 @@ namespace VpnPanel
         public static string Text(string name)
         {
             using (var r = new StreamReader(Open(name))) return r.ReadToEnd();
+        }
+
+        // Figtree and Bricolage Grotesque travel inside the exe. WPF only loads fonts from files,
+        // so they are written once to a per-user folder; if that fails the theme falls back to Segoe UI.
+        static readonly string[] FontFiles =
+        {
+            "Figtree-Regular.ttf", "Figtree-SemiBold.ttf", "Figtree-Bold.ttf",
+            "BricolageGrotesque-SemiBold.ttf", "BricolageGrotesque-Bold.ttf"
+        };
+
+        public static string Theme()
+        {
+            string xaml = Text("Theme.xaml");
+            string uri = FontsUri();
+            if (uri == null)
+                return xaml.Replace("{FONTS}#Figtree, ", "").Replace("{FONTS}#Bricolage Grotesque, ", "");
+            return xaml.Replace("{FONTS}", System.Security.SecurityElement.Escape(uri));
+        }
+
+        static string FontsUri()
+        {
+            try
+            {
+                string dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "VPN Panel", "fonts");
+                if (dir.IndexOf(',') >= 0) return null; // a comma would split the font family list
+                Directory.CreateDirectory(dir);
+                foreach (string name in FontFiles)
+                {
+                    using (Stream s = Open("fonts." + name))
+                    {
+                        if (s == null) return null;
+                        string path = Path.Combine(dir, name);
+                        if (File.Exists(path) && new FileInfo(path).Length == s.Length) continue;
+                        string tmp = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
+                        using (var f = File.Create(tmp)) s.CopyTo(f);
+                        if (File.Exists(path)) File.Delete(path);
+                        File.Move(tmp, path);
+                    }
+                }
+                return new Uri(dir + Path.DirectorySeparatorChar).AbsoluteUri;
+            }
+            catch { return null; }
         }
     }
 }

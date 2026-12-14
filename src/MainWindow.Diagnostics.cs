@@ -259,8 +259,8 @@ namespace VpnPanel
                     txtDiagRouteBadge.Text = hasHelper
                         ? "Modo Só estes — Internet Base por fora · sonda UDP interna testa VPN (" + srvName + ")"
                         : "Modo Só estes — testes vão por fora · VPN (" + srvName + "): " + (handshakeOk ? "ativa" : "conectando");
-                    diagRouteBadge.Background = hasHelper && handshakeOk ? B("AccentSoft") : B("WarnSoft");
-                    txtDiagRouteBadge.Foreground = hasHelper && handshakeOk ? B("Accent") : B("Warn");
+                    diagRouteBadge.Background = hasHelper && handshakeOk ? B("SecureSoft") : B("WarnSoft");
+                    txtDiagRouteBadge.Foreground = hasHelper && handshakeOk ? B("SecureText") : B("Warn");
                 }
                 else if (eff == AppMode.Except)
                 {

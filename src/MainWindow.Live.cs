@@ -236,9 +236,9 @@ namespace VpnPanel
                 sb.Append(": ping médio ").Append(linkQuality.SessionAvgMs).Append(" ms · perda ")
                   .Append(LinkQuality.FormatPct(linkQuality.SessionLossPct));
                 if (liveIncidents > 0)
-                    sb.Append(" · ").Append(liveIncidents).Append(liveIncidents == 1 ? " falha do túnel" : " falhas do túnel")
+                    sb.Append(" · ").Append(liveIncidents).Append(liveIncidents == 1 ? " falha da VPN" : " falhas da VPN")
                       .Append(" (maior ~").Append(liveLongestIncidentSec).Append(" s)");
-                else sb.Append(" · nenhuma falha do túnel");
+                else sb.Append(" · nenhuma falha da VPN");
                 if (liveHeldReconnects > 0)
                     sb.Append(" · ").Append(liveHeldReconnects).Append(liveHeldReconnects == 1 ? " reinício evitado" : " reinícios evitados");
             }
@@ -540,9 +540,9 @@ namespace VpnPanel
                 else if (discordRunning) { state = "Discord pela VPN"; tone = "Secure"; }
                 else state = "Discord fechado";
 
-                if (qualityUnavailable) detail = "Túnel iniciado fora do app: sem medição de qualidade.";
+                if (qualityUnavailable) detail = "VPN ligada por fora do app: sem medição de qualidade.";
                 else if (linkQuality.Count >= 3) detail = linkQuality.Summary();
-                else detail = discordRunning ? "Medindo a qualidade do túnel..." : "Quando abrir, ele já sai pela VPN.";
+                else detail = discordRunning ? "Medindo a qualidade da conexão..." : "Quando abrir, ele já sai pela VPN.";
                 if (discordLive && liveIncidents > 0)
                     detail += " · " + liveIncidents + (liveIncidents == 1 ? " falha" : " falhas");
 
@@ -596,7 +596,7 @@ namespace VpnPanel
             }
             discordCard.ToolTip = !on
                 ? "O Discord está em chamada usando a sua internet normal."
-                : "Ping · oscilação (jitter) · perda de pacotes, medidos por dentro do túnel a cada poucos segundos.\nOscilação e perda são o que mais afeta voz e transmissão. Clique para ver o histórico em Testes." +
+                : "Ping · oscilação (jitter) · perda de pacotes, medidos por dentro da VPN a cada poucos segundos.\nOscilação e perda são o que mais afeta voz e transmissão. Clique para ver o histórico em Testes." +
                   (far ? "\n\nServidor distante: o ping alto atrasa a voz e a transmissão. Um servidor mais perto de você ajuda. " +
                          "Outra saída é pôr a região do canal de voz do Discord perto do servidor da VPN." : "");
         }
@@ -615,7 +615,7 @@ namespace VpnPanel
             if (wasRunning == true && EffectiveAppMode() != AppMode.Only)
             {
                 Dialogs.Info(w, "Desconecte para testar",
-                    "Com a VPN ligada para todo o PC, o teste passaria por dentro do túnel e mediria o servidor atual, não os outros. Desconecte e teste de novo.");
+                    "Com a VPN ligada para todo o PC, o teste passaria por dentro da VPN e mediria o servidor atual, não os outros. Desconecte e teste de novo.");
                 return;
             }
 
