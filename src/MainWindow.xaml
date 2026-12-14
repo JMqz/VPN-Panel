@@ -265,8 +265,9 @@
               <Grid>
                 <TextBlock x:Name="TxtFlag" Text="" FontWeight="Bold" FontSize="16" FontFamily="Segoe UI Emoji, Segoe UI"
                            HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                <Image x:Name="ImgFlag" Width="28" Height="21" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality"
-                       HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed"/>
+                <Image x:Name="ImgFlag" Width="40" Height="40" Stretch="Fill" RenderOptions.BitmapScalingMode="HighQuality" Visibility="Collapsed">
+                  <Image.Clip><RectangleGeometry Rect="0,0,40,40" RadiusX="10" RadiusY="10"/></Image.Clip>
+                </Image>
                 <TextBlock x:Name="TxtFlagGlobe" Text="&#xE774;" FontFamily="{StaticResource Icons}" FontSize="17" Foreground="{StaticResource Muted}"
                            HorizontalAlignment="Center" VerticalAlignment="Center"/>
               </Grid>

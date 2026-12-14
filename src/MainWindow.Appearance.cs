@@ -147,7 +147,7 @@ namespace VpnPanel
             }
         }
 
-        // Country flags: one embedded sheet (flags.png, 16 per row, 40 x 30 cells) and the code order in flags.txt.
+        // Country flags: one embedded sheet (flags.png, 16 per row, square 56 x 56 cells, centre-cropped) and the code order in flags.txt.
         // Windows has no flag emoji, so the flag is an image; unknown code = null (the caller shows the letters).
         static BitmapSource flagSheet;
         static Dictionary<string, int> flagIndex;
@@ -177,7 +177,7 @@ namespace VpnPanel
                 int at;
                 if (flagSheet != null && flagIndex.TryGetValue(code, out at))
                 {
-                    var crop = new CroppedBitmap(flagSheet, new Int32Rect((at % 16) * 40, (at / 16) * 30, 40, 30));
+                    var crop = new CroppedBitmap(flagSheet, new Int32Rect((at % 16) * 56, (at / 16) * 56, 56, 56));
                     crop.Freeze();
                     img = crop;
                 }
@@ -189,7 +189,8 @@ namespace VpnPanel
 
         static Image FlagElement(ImageSource flag)
         {
-            var img = new Image { Source = flag, Width = 28, Height = 21, Stretch = Stretch.Uniform, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+            // fills the whole 40 x 40 badge, rounded like it (the user preferred a cropped flag to a small one on a grey square)
+            var img = new Image { Source = flag, Width = 40, Height = 40, Stretch = Stretch.Fill, Clip = new RectangleGeometry(new Rect(0, 0, 40, 40), 10, 10) };
             RenderOptions.SetBitmapScalingMode(img, BitmapScalingMode.HighQuality);
             return img;
         }
