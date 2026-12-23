@@ -87,6 +87,7 @@ namespace VpnPanel
                             string lvl;
                             string msg = ExtractLogMessage(l, out lvl);
                             if (string.IsNullOrEmpty(msg)) continue;
+                            if (msg.IndexOf("packet size is above mtu", StringComparison.OrdinalIgnoreCase) >= 0) continue; // never why it failed
                             if (lvl == "error" || lvl == "fatal" || lvl == "critical") { message = msg; break; }
                             if (warnFallback == null && (lvl == "warning" || lvl == "warn")) warnFallback = msg;
                             if (plainFallback == null && string.IsNullOrEmpty(lvl))

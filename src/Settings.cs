@@ -106,7 +106,11 @@ namespace VpnPanel
                     VpnEnginePreference ep;
                     if (Enum.TryParse((string)v, true, out ep)) s.EnginePreference = ep;
                 }
-                if (d.TryGetValue("adaptiveMtu", out v) && (v is int || v is decimal || v is double))
+                // Up to 3.5.2 this value was lowered from harmless log warnings and never came back up, so a file
+                // without the "measured" mark starts over at the normal MTU.
+                object measured;
+                if (d.TryGetValue("adaptiveMtuMeasured", out measured) && measured is bool && (bool)measured &&
+                    d.TryGetValue("adaptiveMtu", out v) && (v is int || v is decimal || v is double))
                 {
                     int am = Convert.ToInt32(v);
                     if (am == 0 || (am >= 1200 && am <= 1500)) s.AdaptiveMtu = am;
@@ -194,7 +198,7 @@ namespace VpnPanel
                 {
                     { "config", savedCfg }, { "networkLock", NetworkLock }, { "autoConnect", AutoConnect },
                     { "autoReconnect", AutoReconnect }, { "autoHeal", AutoHeal }, { "gameStabilityMode", GameStabilityMode },
-                    { "customDns", CustomDns ?? "" }, { "enginePreference", EnginePreference.ToString() }, { "adaptiveMtu", AdaptiveMtu },
+                    { "customDns", CustomDns ?? "" }, { "enginePreference", EnginePreference.ToString() }, { "adaptiveMtu", AdaptiveMtu }, { "adaptiveMtuMeasured", true },
                     { "optimizeMtu", OptimizeMtu }, { "skipUac", SkipUac }, { "liveGuard", LiveGuard },
                     { "recent", Recent }, { "sharedApps", SharedApps }, { "appsMode", AppsMode.ToString() },
                     { "apps", Apps }, { "hotkey", Hotkey }, { "checkUpdates", CheckUpdates },

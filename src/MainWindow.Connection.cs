@@ -421,9 +421,6 @@ namespace VpnPanel
             bool needPreCleanup = pendingPreConnectCleanup;
             pendingPreConnectCleanup = false;
             postDropCleanupSeq++;
-            bgMtuReducedThisSession = false;
-            mtuLogBurstCount = 0;
-            mtuLogWindowStartTick = 0;
             CloseLogStream();
             Traffic.Stop();
             ResetTrafficLabels();
@@ -516,7 +513,7 @@ namespace VpnPanel
                     }
                     if (autoHeal)
                     {
-                        AutoHealer.TryBackgroundAutoHeal(autoHeal, optMtuSnap, maxMtuSnap, false, false, false, null, () => exiting || seq != connectSeq);
+                        AutoHealer.TryBackgroundAutoHeal(autoHeal, false, () => exiting || seq != connectSeq);
                         if (seq != connectSeq) return;
                     }
                     lock (connectFlagLock)
@@ -542,7 +539,12 @@ namespace VpnPanel
                                     "Desligar e conectar", false);
                             }));
                         }
-                        finally { connectPausedForDialog = false; }
+                        finally
+                        {
+                            // the time spent reading the dialog must not count towards the connection timeout in Poll
+                            connectTotalStartTick = NowTicks();
+                            connectPausedForDialog = false;
+                        }
                         if (seq != connectSeq) return;
                         if (!confirmed)
                         {

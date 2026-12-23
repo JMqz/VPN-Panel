@@ -631,7 +631,7 @@
               <CheckBox x:Name="ChkAutoHeal" AutomationProperties.Name="Consertar a rede sozinho" Style="{StaticResource Switch}">
                 <StackPanel>
                   <TextBlock Text="Consertar a rede sozinho" FontWeight="SemiBold"/>
-                  <TextBlock Style="{StaticResource Caption}" Margin="0,2,0,0" Text="Ao notar perda de pacotes, tira bloqueios e rotas que sobraram, encerra o serviço do WireSock em conflito e ajusta o MTU da próxima conexão."/>
+                  <TextBlock Style="{StaticResource Caption}" Margin="0,2,0,0" Text="Ao notar perda de pacotes, tira bloqueios e rotas que sobraram e encerra o serviço do WireSock em conflito."/>
                 </StackPanel>
               </CheckBox>
               <Border Height="1" Background="{StaticResource Line}" Margin="0,14"/>

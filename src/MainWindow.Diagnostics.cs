@@ -196,12 +196,11 @@ namespace VpnPanel
             }
         }
 
-        static void ScanRecentLogSignals(out string driverErr, out string logWarn, out bool hasBypassFail, out bool hasMtuErr, out bool hasAdapterFlap)
+        static void ScanRecentLogSignals(out string driverErr, out string logWarn, out bool hasBypassFail, out bool hasAdapterFlap)
         {
             driverErr = null;
             logWarn = null;
             hasBypassFail = false;
-            hasMtuErr = false;
             hasAdapterFlap = false;
             try
             {
@@ -225,11 +224,7 @@ namespace VpnPanel
                                 hasBypassFail = true;
                                 if (driverErr == null) driverErr = "Falha de reinjeção/bypass no driver WireSock";
                             }
-                            if (low.Contains("packet size is above mtu"))
-                            {
-                                hasMtuErr = true;
-                                if (logWarn == null) logWarn = "Pacote acima do MTU no túnel";
-                            }
+                            if (low.Contains("packet size is above mtu")) continue; // routine, not a fault
                             if (low.Contains("ip_interface_changed_callback") || low.Contains("network adapter list changed") || low.Contains("watchdog"))
                             {
                                 hasAdapterFlap = true;
@@ -398,8 +393,8 @@ namespace VpnPanel
                 {
                     if (ct.IsCancellationRequested) return;
                     string driverLogErr, driverLogWarn;
-                    bool logBypassFail, logMtuErr, logAdapterFlap;
-                    ScanRecentLogSignals(out driverLogErr, out driverLogWarn, out logBypassFail, out logMtuErr, out logAdapterFlap);
+                    bool logBypassFail, logAdapterFlap;
+                    ScanRecentLogSignals(out driverLogErr, out driverLogWarn, out logBypassFail, out logAdapterFlap);
 
                     bool hasGhostV6 = ConfFile.HasGhostIpv6();
                     bool pendingLock = Tunnel.HasPendingNetworkLock;
@@ -439,10 +434,10 @@ namespace VpnPanel
                     bool ipv6Endpoint = (cfgSnap != null && !string.IsNullOrEmpty(cfgSnap.Endpoint) && cfgSnap.Endpoint.Contains(":")) ||
                                         (epRes != null && !string.IsNullOrEmpty(epRes.Target) && IPAddress.TryParse(epRes.Target, out epIpAddr) && epIpAddr.AddressFamily == System.Net.Sockets.AddressFamily.InterNetworkV6);
                     int wgOverhead = ipv6Endpoint ? 80 : 60;
-                    bool mtuPhysicalNormal = (!tunnelRunning || effMode != AppMode.All) && !logMtuErr &&
+                    bool mtuPhysicalNormal = (!tunnelRunning || effMode != AppMode.All) &&
                                              mtuRes.Ok && mtuRes.MaxPayload >= 1392 && mtuRes.MaxPayload < 1472 &&
                                              sSnap.OptimizeMtu && tunnelMtuCap > 0 && (actualTunnelMtu + wgOverhead <= mtuRes.MaxPayload + 28);
-                    int suggestedMtu = AutoHealer.SuggestSafeMtu(mtuRes, logMtuErr, effMtuSnap);
+                    int suggestedMtu = AutoHealer.SuggestSafeMtu(mtuRes, effMtuSnap);
                     bool canFixMtu = suggestedMtu > 0 && !mtuPhysicalNormal && (!sSnap.OptimizeMtu || effMtuSnap == 0 || suggestedMtu < effMtuSnap);
 
                     // Recent NetMon events (last 5 minutes)
@@ -632,10 +627,10 @@ namespace VpnPanel
                         txtChk5Detail.Text = d5;
 
                         // 6. MTU & Pacotes de Jogos
-                        bool mtuIntentionalCap = sSnap.OptimizeMtu && effMtuSnap > 0 && !logMtuErr &&
+                        bool mtuIntentionalCap = sSnap.OptimizeMtu && effMtuSnap > 0 &&
                                                  mtuRes.Ok && mtuRes.MaxPayload >= effMtuSnap - 28;
                         bool mtuBlockedOnly = !mtuRes.Ok && mtuRes.Detail != null && mtuRes.Detail.IndexOf("ICMP bloqueado", StringComparison.OrdinalIgnoreCase) >= 0;
-                        bool mtuFrag = !mtuIntentionalCap && !mtuPhysicalNormal && ((!mtuRes.Ok && !mtuBlockedOnly) || (mtuRes.Ok && mtuRes.MaxPayload < 1472) || logMtuErr);
+                        bool mtuFrag = !mtuIntentionalCap && !mtuPhysicalNormal && ((!mtuRes.Ok && !mtuBlockedOnly) || (mtuRes.Ok && mtuRes.MaxPayload < 1472));
                         string d6;
                         if (mtuIntentionalCap)
                         {
@@ -651,12 +646,10 @@ namespace VpnPanel
                         else
                         {
                             d6 = mtuRes.Detail;
-                            if (logMtuErr)
-                                d6 += " · Log do WireSock acusou pacote acima do MTU.";
-                            if (mtuRes.Ok && mtuRes.MaxPayload == 1472 && !logMtuErr)
+                            if (mtuRes.Ok && mtuRes.MaxPayload == 1472)
                                 SetDiagDot(chkItem6Dot, udpRes.Ok ? "SecureText" : "Warn");
                             else if (mtuFrag)
-                                SetDiagDot(chkItem6Dot, (!mtuRes.Ok || logMtuErr) ? "Danger" : "Warn");
+                                SetDiagDot(chkItem6Dot, !mtuRes.Ok ? "Danger" : "Warn");
                             else
                                 SetDiagDot(chkItem6Dot, "Muted");
                         }
@@ -713,7 +706,6 @@ namespace VpnPanel
                         lastDiagMtu = mtuRes;
                         lastDiagConflicts = conflicts;
                         lastDiagDnsFailed = !dnsRes.Ok;
-                        lastDiagLogMtuErr = logMtuErr;
                         lastDiagFixableCount = fixableCount;
 
                         bool showRepair = fixableCount > 0 || (!httpRes.Ok && !dnsRes.Ok && !tunnelRunning);
@@ -758,7 +750,7 @@ namespace VpnPanel
                                 ? "O driver ndiswgc do WireSock não está ativo. Reinstale o WireSock e reinicie o PC."
                                 : "O filtro do WireSock na placa física teve falha de bypass/reinício (" + (driverLogErr ?? udpRes.Detail) + ").";
                         }
-                        else if ((!mtuIntentionalCap && !mtuPhysicalNormal && ((!mtuRes.Ok && !mtuBlockedOnly) || logMtuErr)) || (httpRes.Ok && !udpRes.Ok))
+                        else if ((!mtuIntentionalCap && !mtuPhysicalNormal && !mtuRes.Ok && !mtuBlockedOnly) || (httpRes.Ok && !udpRes.Ok))
                         {
                             vColor = "Warn";
                             vTitle = "Fragmentação de MTU / perda UDP para jogos";
@@ -1244,7 +1236,6 @@ namespace VpnPanel
             NetDiag.MtuResult mtuSnap = lastDiagMtu;
             NetDiag.ConflictReport confSnap = lastDiagConflicts;
             bool dnsFailedSnap = lastDiagDnsFailed;
-            bool logMtuSnap = lastDiagLogMtuErr;
 
             bool isolatedExitLag = false;
             if (confSnap != null && confSnap.ExitLagGameOverlap && confSnap.OverlappingGames.Count > 0 && active != null)
@@ -1323,7 +1314,7 @@ namespace VpnPanel
                     }
                 }
             }
-            if (isolatedExitLag && lastDiagFixableCount <= 1 && !dnsFailedSnap && !logMtuSnap)
+            if (isolatedExitLag && lastDiagFixableCount <= 1 && !dnsFailedSnap)
             {
                 if (wasRunning == true) Reconnect();
                 else RunQuickDiag("Jogos isolados do ExitLag");
@@ -1369,14 +1360,14 @@ namespace VpnPanel
                 txtDiagVerdict.Foreground = B("Text");
                 txtDiagVerdict.Text = "Desconectando para corrigir...";
                 txtDiagVerdictSub.Text = "Encerrando tentativa de túnel antes de aplicar as correções...";
-                DisconnectAndResetLock(() => ExecuteAutoHealer(mtuSnap, confSnap, dnsFailedSnap, logMtuSnap, false, stopExternal));
+                DisconnectAndResetLock(() => ExecuteAutoHealer(mtuSnap, confSnap, dnsFailedSnap, false, stopExternal));
                 return;
             }
 
-            ExecuteAutoHealer(mtuSnap, confSnap, dnsFailedSnap, logMtuSnap, wasRunning == true, stopExternal);
+            ExecuteAutoHealer(mtuSnap, confSnap, dnsFailedSnap, wasRunning == true, stopExternal);
         }
 
-        void ExecuteAutoHealer(NetDiag.MtuResult mtuSnap, NetDiag.ConflictReport confSnap, bool dnsFailedSnap, bool logMtuSnap, bool tunnelRunningNow, bool stopExternal)
+        void ExecuteAutoHealer(NetDiag.MtuResult mtuSnap, NetDiag.ConflictReport confSnap, bool dnsFailedSnap, bool tunnelRunningNow, bool stopExternal)
         {
             if (exiting) return;
             CancelQuickDiag(true);
@@ -1402,7 +1393,6 @@ namespace VpnPanel
                         curMaxMtuSnap,
                         mtuSnap,
                         confSnap,
-                        logMtuSnap,
                         dnsFailedSnap,
                         tunnelRunningNow,
                         stopExternal,
@@ -1423,8 +1413,6 @@ namespace VpnPanel
                     btnDiagRepair.IsEnabled = true;
                     btnDiagRepair.Content = "Corrigir problemas encontrados";
                     ApplyHealReportToSettings(report);
-                    if (report != null && report.SuggestedMtu > 0 && tunnelRunningNow)
-                        bgMtuReducedThisSession = true;
                     CheckIp();
 
                     var parts = new List<string>();

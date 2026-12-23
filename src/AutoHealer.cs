@@ -43,7 +43,6 @@ namespace VpnPanel
 
         static readonly object fixLock = new object();
         static DateTime lastBgNetHealUtc = DateTime.MinValue;
-        static DateTime lastBgMtuHealUtc = DateTime.MinValue;
 
         static readonly HashSet<string> ProtectedServices = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
         {
@@ -57,34 +56,20 @@ namespace VpnPanel
             "sense", "securityhealthservice", "warpjitsvc"
         };
 
-        public static int SuggestSafeMtu(NetDiag.MtuResult mtu, bool logMtuErr, int currentMax)
+        // Only a measurement of the path lowers the MTU. WireSock's "Packet size is above MTU" log line is not evidence:
+        // it means the tunnel already told the app to send smaller packets, and a lower MTU only makes it show up more.
+        public static int SuggestSafeMtu(NetDiag.MtuResult mtu, int currentMax)
         {
-            if (!logMtuErr && currentMax > 0 && mtu != null && mtu.Ok && mtu.MaxPayload >= currentMax - 28)
-                return 0;
-
-            bool icmpBlockedOrCanceled = mtu != null && !mtu.Ok && mtu.Detail != null &&
-                (mtu.Detail.IndexOf("ICMP bloqueado", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                 mtu.Detail.Equals("Cancelado", StringComparison.OrdinalIgnoreCase));
-            bool fragmented = mtu != null && (
-                (mtu.Ok && mtu.MaxPayload > 0 && mtu.MaxPayload < 1472) ||
-                (!mtu.Ok && !icmpBlockedOrCanceled && mtu.Detail != null &&
-                 mtu.Detail.IndexOf("Fragmenta", StringComparison.OrdinalIgnoreCase) >= 0));
-
-            if (!fragmented && !logMtuErr) return 0;
-
-            if (mtu != null && !mtu.Ok && fragmented)
-                return 1280;
-
-            if (mtu != null && mtu.Ok && mtu.MaxPayload > 0 && mtu.MaxPayload < 1392)
+            if (mtu == null) return 0;
+            if (!mtu.Ok)
             {
-                // If 1352 passed only because the tunnel itself was capped at 1380, step 1380 -> 1340 first.
-                if (currentMax >= 1380 && mtu.MaxPayload >= currentMax - 28)
-                    return 1340;
-                return 1280;
+                bool fragmented = mtu.Detail != null && mtu.Detail.IndexOf("Fragmenta", StringComparison.OrdinalIgnoreCase) >= 0;
+                return fragmented ? 1280 : 0;
             }
-
-            if (currentMax > 0 && currentMax <= 1340) return 1280;
-            return 1340;
+            if (mtu.MaxPayload <= 0 || mtu.MaxPayload >= 1472) return 0;
+            if (currentMax > 0 && mtu.MaxPayload >= currentMax - 28) return 0;
+            if (mtu.MaxPayload < 1392) return 1280;
+            return currentMax > 0 && currentMax <= 1340 ? 1280 : 1340;
         }
 
         public static List<string> StopConflictingServices(List<string> targets)
@@ -147,14 +132,13 @@ namespace VpnPanel
             Settings settings,
             NetDiag.MtuResult mtuRes,
             NetDiag.ConflictReport conflicts,
-            bool logMtuErr,
             bool dnsFailed,
             bool tunnelRunning,
             bool stopExternalServices)
         {
             bool opt = settings == null || settings.OptimizeMtu;
             int cur = settings != null && settings.AdaptiveMtu > 0 ? settings.AdaptiveMtu : (opt && tunnelRunning ? 1380 : 0);
-            return ApplyFixes(opt, cur, mtuRes, conflicts, logMtuErr, dnsFailed, tunnelRunning, stopExternalServices, null);
+            return ApplyFixes(opt, cur, mtuRes, conflicts, dnsFailed, tunnelRunning, stopExternalServices, null);
         }
 
         public static FixReport ApplyFixes(
@@ -162,7 +146,6 @@ namespace VpnPanel
             int currentMaxMtu,
             NetDiag.MtuResult mtuRes,
             NetDiag.ConflictReport conflicts,
-            bool logMtuErr,
             bool dnsFailed,
             bool tunnelRunning,
             bool stopExternalServices,
@@ -266,7 +249,7 @@ namespace VpnPanel
                 }
 
                 // 3. Adaptive MTU recommendation (UI thread applies to Settings and calls Save)
-                int suggested = SuggestSafeMtu(mtuRes, logMtuErr, currentMaxMtu);
+                int suggested = SuggestSafeMtu(mtuRes, currentMaxMtu);
                 if (suggested > 0)
                 {
                     if (!optimizeMtu || currentMaxMtu == 0 || suggested < currentMaxMtu)
@@ -325,27 +308,7 @@ namespace VpnPanel
             }
         }
 
-        public static FixReport TryBackgroundAutoHeal(Settings settings, bool tunnelRunning, bool repeatedMtuError)
-        {
-            return TryBackgroundAutoHeal(settings, tunnelRunning, repeatedMtuError, null);
-        }
-
-        public static FixReport TryBackgroundAutoHeal(Settings settings, bool tunnelRunning, bool repeatedMtuError, NetDiag.MtuResult mtuRes)
-        {
-            if (settings == null || !settings.AutoHeal) return new FixReport();
-            int cur = settings.AdaptiveMtu > 0 ? settings.AdaptiveMtu : (settings.OptimizeMtu && tunnelRunning ? 1380 : 0);
-            return TryBackgroundAutoHeal(settings.AutoHeal, settings.OptimizeMtu, cur, tunnelRunning, repeatedMtuError, true, mtuRes, null);
-        }
-
-        public static FixReport TryBackgroundAutoHeal(
-            bool autoHealEnabled,
-            bool optimizeMtu,
-            int currentMaxMtu,
-            bool tunnelRunning,
-            bool repeatedMtuError,
-            bool allowMtuStep,
-            NetDiag.MtuResult mtuRes,
-            Func<bool> isBusy)
+        public static FixReport TryBackgroundAutoHeal(bool autoHealEnabled, bool tunnelRunning, Func<bool> isBusy)
         {
             var report = new FixReport();
             if (!autoHealEnabled) return report;
@@ -390,22 +353,6 @@ namespace VpnPanel
                     {
                         report.Applied.Add("DNS preso de VPN restaurado para automático em: " + string.Join(", ", restoredDns.ToArray()));
                         NetMon.Record("Autocura", NetMon.EventKind.Warn, "DNS preso em placa física restaurado em segundo plano: " + string.Join(", ", restoredDns.ToArray()));
-                    }
-                }
-
-                if (repeatedMtuError && allowMtuStep && optimizeMtu &&
-                    (lastBgMtuHealUtc == DateTime.MinValue || (now - lastBgMtuHealUtc).TotalSeconds >= 60.0))
-                {
-                    lastBgMtuHealUtc = now;
-
-                    int suggested = SuggestSafeMtu(mtuRes, true, currentMaxMtu);
-                    if (suggested > 0 && (currentMaxMtu == 0 || suggested < currentMaxMtu))
-                    {
-                        report.SuggestedMtu = suggested;
-                        if (tunnelRunning) report.NeedReconnect = true;
-                        report.Applied.Add("MTU adaptativo reduzido automaticamente para " + suggested + " bytes");
-                        NetMon.Record("Autocura", NetMon.EventKind.Warn,
-                            "MTU adaptativo ajustado automaticamente para " + suggested + " após erros repetidos de MTU no log.");
                     }
                 }
 

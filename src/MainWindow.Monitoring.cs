@@ -67,8 +67,6 @@ namespace VpnPanel
             activeProbeRunning = false;
             ResetLiveness(true);
             ResetLinkQuality(true);
-            mtuLogBurstCount = 0;
-            mtuLogWindowStartTick = 0;
             logPos = 0;
             logRest = "";
             logDecoder.Reset();
@@ -285,52 +283,21 @@ namespace VpnPanel
             return Regex.Replace(line.Trim(), @"^\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2}:\d{2}(?:\.\d+)?\s*", "").Trim();
         }
 
-        void QueueBackgroundAutoHeal(bool tunnelRunning, bool repeatedMtuError)
+        // Leftovers of an ended session (stuck kill switch, ghost routes, DNS). Never runs with the tunnel up.
+        void QueueBackgroundAutoHeal()
         {
             if (exiting || !settings.AutoHeal) return;
-            if (tunnelRunning && LiveNow)
-            {
-                // repairs can wait for the call to end; the next event after it queues them again
-                if (!liveHealSkipNoted)
-                {
-                    liveHealSkipNoted = true;
-                    RecordLive(NetMon.EventKind.Info, "Autocura adiada: chamada do Discord em andamento");
-                }
-                return;
-            }
-            if (repeatedMtuError)
-            {
-                if (!settings.OptimizeMtu || bgMtuReducedThisSession) return;
-                if (bgMtuHealEnqueueTick > 0 && ElapsedSeconds(bgMtuHealEnqueueTick) < 60.0) return;
-            }
-            else
-            {
-                if (bgNetHealEnqueueTick > 0 && ElapsedSeconds(bgNetHealEnqueueTick) < 60.0) return;
-            }
+            if (bgNetHealEnqueueTick > 0 && ElapsedSeconds(bgNetHealEnqueueTick) < 60.0) return;
             if (Interlocked.CompareExchange(ref bgHealInFlight, 1, 0) != 0) return;
-
-            if (repeatedMtuError) bgMtuHealEnqueueTick = NowTicks();
-            else bgNetHealEnqueueTick = NowTicks();
-
-            bool autoHealSnap = settings.AutoHeal;
-            bool optMtuSnap = settings.OptimizeMtu;
-            int curMaxMtuSnap = DiagEffectiveMtu(tunnelRunning, EffectiveAppMode(), settings);
-            bool allowMtu = repeatedMtuError && !bgMtuReducedThisSession;
+            bgNetHealEnqueueTick = NowTicks();
 
             ThreadPool.QueueUserWorkItem(_ =>
             {
                 AutoHealer.FixReport hr = null;
                 try
                 {
-                    hr = AutoHealer.TryBackgroundAutoHeal(
-                        autoHealSnap,
-                        optMtuSnap,
-                        curMaxMtuSnap,
-                        tunnelRunning,
-                        repeatedMtuError,
-                        allowMtu,
-                        null,
-                        () => exiting || Tunnel.Connecting || reconnectPending || (!tunnelRunning && wasRunning == true));
+                    hr = AutoHealer.TryBackgroundAutoHeal(true, false,
+                        () => exiting || Tunnel.Connecting || reconnectPending || wasRunning == true);
                 }
                 finally
                 {
@@ -341,17 +308,7 @@ namespace VpnPanel
                         {
                             Interlocked.Exchange(ref bgHealInFlight, 0);
                             if (exiting) return;
-                            ApplyHealReportToSettings(hr);
-                            if (hr != null && hr.SuggestedMtu > 0) bgMtuReducedThisSession = true;
-                            if (hr != null && hr.NeedReconnect && hr.SuggestedMtu > 0 && wasRunning == true)
-                            {
-                                // Never restart a working tunnel by itself: that would cut a call or a live
-                                // stream for an optimization. The new MTU is saved and used on the next connection.
-                                ShowBanner(true, "Conexão ajustada (pacotes de " + hr.SuggestedMtu + " bytes)",
-                                    "A conexão estava cortando pacotes grandes. O ajuste vale na próxima conexão; reconecte quando puder (isso interrompe chamadas e transmissões por alguns segundos).",
-                                    "Reconectar agora", ReconnectByUser, "Depois", HideBanner);
-                            }
-                            else if (hr != null && hr.FixedCount > 0)
+                            if (hr != null && hr.FixedCount > 0)
                             {
                                 UpdateState();
                                 CheckIp();
@@ -428,28 +385,9 @@ namespace VpnPanel
                 RecordWireSockLogEvent("bypass", NetMon.EventKind.Error, "Driver falhou ao reinjetar pacote na placa física (bypass/fila)");
             else if (low.Contains("packet size is above mtu"))
             {
+                // routine: the driver asks the app for smaller packets and the traffic goes on (see SuggestSafeMtu)
                 if (NowTicks() > Interlocked.Read(ref suppressMtuLogUntilTick))
-                {
-                    RecordWireSockLogEvent("mtu", NetMon.EventKind.Warn, "Pacote excedeu MTU configurado no túnel");
-                    if (settings.AutoHeal && settings.OptimizeMtu && wasRunning == true && handshakeOk && !bgMtuReducedThisSession)
-                    {
-                        if (mtuLogWindowStartTick == 0 || ElapsedSeconds(mtuLogWindowStartTick) > 30.0)
-                        {
-                            mtuLogWindowStartTick = NowTicks();
-                            mtuLogBurstCount = 1;
-                        }
-                        else
-                        {
-                            mtuLogBurstCount++;
-                        }
-                        if (mtuLogBurstCount >= 3)
-                        {
-                            mtuLogBurstCount = 0;
-                            mtuLogWindowStartTick = 0;
-                            QueueBackgroundAutoHeal(true, true);
-                        }
-                    }
-                }
+                    RecordWireSockLogEvent("mtu", NetMon.EventKind.Info, "Pacote maior que o MTU: o app foi avisado para enviar menores");
             }
             else if (low.Contains("ip_interface_changed_callback") || low.Contains("network adapter list changed"))
                 RecordWireSockLogEvent("flap", NetMon.EventKind.Warn, "WireSock detectou alteração/flap de adaptador e reiniciará o filtro");

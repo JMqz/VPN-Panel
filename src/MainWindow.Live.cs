@@ -50,7 +50,7 @@ namespace VpnPanel
         long lastQualityTick, lastQualityOkTick, firstLostTick, incidentStartTick, lastLiveBalloonTick, lastSpikeEventTick;
         LinkQuality.Cause incidentCause;
         int liveIncidents, liveLongestIncidentSec, liveHeldReconnects;
-        bool liveHealSkipNoted, liveNotedThisCall;
+        bool liveNotedThisCall;
 
         void InitLive()
         {
@@ -203,7 +203,6 @@ namespace VpnPanel
                 liveIncidents = 0;
                 liveLongestIncidentSec = 0;
                 liveHeldReconnects = 0;
-                liveHealSkipNoted = false;
                 linkQuality.ResetSession();
                 liveNotedThisCall = LiveNow;
                 if (liveNotedThisCall)
@@ -212,7 +211,7 @@ namespace VpnPanel
             else
             {
                 if (liveNotedThisCall || linkQuality.SessionSamples > 0)
-                    RecordLive(NetMon.EventKind.Info, LiveSummary());
+                    RecordLive(NetMon.EventKind.Info, LiveSummary("Chamada do Discord encerrada após "));
                 liveNotedThisCall = false;
                 incidentStartTick = 0;
                 firstLostTick = 0;
@@ -228,9 +227,19 @@ namespace VpnPanel
             return (min / 60) + "h" + (min % 60).ToString("00");
         }
 
-        string LiveSummary()
+        // The panel (or Windows) is closing in the middle of a call: without this the call would have no summary.
+        // Written on the spot, because background work may not get to run before the process ends.
+        void RecordLiveInterrupted()
         {
-            var sb = new StringBuilder("Chamada do Discord encerrada após " + FormatDuration(ElapsedSeconds(liveSinceTick)));
+            if (!discordLive || !(liveNotedThisCall || linkQuality.SessionSamples > 0)) return;
+            discordLive = false;
+            liveNotedThisCall = false;
+            RecordLive(NetMon.EventKind.Info, LiveSummary("VPN Panel fechado durante a chamada do Discord, após "), true);
+        }
+
+        string LiveSummary(string start)
+        {
+            var sb = new StringBuilder(start + FormatDuration(ElapsedSeconds(liveSinceTick)));
             if (linkQuality.SessionSamples > 0)
             {
                 sb.Append(": ping médio ").Append(linkQuality.SessionAvgMs).Append(" ms · perda ")
@@ -248,9 +257,14 @@ namespace VpnPanel
         // Timeline of the Testes tab plus a small file, so what happened in a call survives closing the app
         void RecordLive(NetMon.EventKind kind, string message)
         {
+            RecordLive(kind, message, false);
+        }
+
+        void RecordLive(NetMon.EventKind kind, string message, bool now)
+        {
             NetMon.Record("Discord", kind, message);
             string line = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + " [" + kind + "] " + message + Environment.NewLine;
-            ThreadPool.QueueUserWorkItem(_ =>
+            WaitCallback write = _ =>
             {
                 try
                 {
@@ -268,7 +282,9 @@ namespace VpnPanel
                     }
                 }
                 catch { }
-            });
+            };
+            if (now) write(null);
+            else ThreadPool.QueueUserWorkItem(write);
         }
 
         static readonly object liveHistoryLock = new object();

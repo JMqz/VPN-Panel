@@ -356,7 +356,7 @@ namespace VpnPanel
             {
                 pendingPostHealDiagNote = null;
                 if (settings.AutoHeal && Tunnel.HasPendingNetworkLock)
-                    QueueBackgroundAutoHeal(false, false);
+                    QueueBackgroundAutoHeal();
             }
             if (WindowShowing && pageHome.Visibility == Visibility.Visible)
             {

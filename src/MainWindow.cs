@@ -309,14 +309,12 @@ namespace VpnPanel
         readonly Dictionary<string, long> netMonLogCooldown = new Dictionary<string, long>(StringComparer.Ordinal);
         NetDiag.MtuResult lastDiagMtu;
         NetDiag.ConflictReport lastDiagConflicts;
-        bool lastDiagDnsFailed, lastDiagLogMtuErr;
+        bool lastDiagDnsFailed;
         int lastDiagFixableCount;
         string pendingPostHealDiagNote;
-        int mtuLogBurstCount;
         int bgHealInFlight, activeConnectWorkers;
         readonly object connectFlagLock = new object();
-        bool bgMtuReducedThisSession;
-        long mtuLogWindowStartTick, bgNetHealEnqueueTick, bgMtuHealEnqueueTick;
+        long bgNetHealEnqueueTick;
 
         T E<T>(string name) where T : class { return (T)w.FindName(name); }
 
@@ -512,6 +510,7 @@ namespace VpnPanel
             w.StateChanged += (s, e) => OnVisibilityChanged();
             Application.Current.SessionEnding += (s, e) =>
             {
+                RecordLiveInterrupted(); // first: Windows may end the process while the tunnel is stopping
                 try
                 {
                     if (Tunnel.Active(true) || Tunnel.Connecting || Tunnel.HasPendingNetworkLock)
@@ -815,7 +814,7 @@ namespace VpnPanel
                                 ipTimer.Stop();
                                 ipTimer.Start();
                                 if (settings.AutoHeal && wasRunning != true && !connecting && Tunnel.HasPendingNetworkLock)
-                                    QueueBackgroundAutoHeal(false, false);
+                                    QueueBackgroundAutoHeal();
                                 if (settings.AutoHeal)
                                     VerifyPostResumeInternetAsync(settings.NetworkLock);
                                 if (waitingForNetworkRestore)
@@ -1147,6 +1146,7 @@ namespace VpnPanel
         void Quit()
         {
             exiting = true;
+            RecordLiveInterrupted();
             RollbackManager.MarkStartupHealthy();
             CancelAllDiag();
             SaveWindowPosition();
